@@ -18,7 +18,7 @@ export default function StatPill({
 }: StatPillProps) {
   return (
     <div
-      className={`rounded-full border border-[color:var(--line)] px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.18em] ${toneClasses[tone]}`}
+      className={`shrink-0 whitespace-nowrap rounded-full border border-[color:var(--line)] px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.18em] ${toneClasses[tone]}`}
     >
       {label}: <span className="text-white">{value}</span>
     </div>

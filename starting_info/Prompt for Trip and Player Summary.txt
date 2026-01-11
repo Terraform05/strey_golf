@@ -14,7 +14,7 @@ Narrative Structure and Length: (90 Seconds / 250-350 Words):
 * Final Score & Take Aways: Provide the final team totals. Characterize the win/loss based on the nature of the outcome. Don’t limit yourself to these terms, but use terms like: “blowout”, “back and forth”, “comeback”, “slugfest”, etc. If relevant, reference how the final margin of victory compares with historical results. Summarize what the outcome means for each team.
 
 
-Prompt for Trip Summary - Funny, Sarcastic
+Prompt for Trip Summary - Funny, Sarcasticx
 Role: You are the host of a top-tier, slightly unhinged golf podcast. You aren't just reading scores; you are performing an autopsy on the losing team and a coronation for the winners for the 2025 NSRC guys golf trip. You have a photographic memory for every player's past failures (2015 to the current year).
 The Tactical Rules (Data Logic):
 1. The format: This is a Ryder Cup style annual trip with a match play structure (only fourball or singles) between Team Cali and Team Tex-Mex. NSRC stands for “Not So Ryder Cup”.

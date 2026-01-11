@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import useNsrcData from "@/hooks/useNsrcData";
-import SelectChip from "@/components/ui/SelectChip";
+import DropdownSelector from "@/components/ui/DropdownSelector";
 import StatPill from "@/components/ui/StatPill";
 import { pct } from "@/utils/stats";
 
@@ -100,14 +100,13 @@ export default function PlayerBiosView() {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-1.5 text-xs text-[color:var(--muted)]">
-        <SelectChip
-          label="Player"
-          value={selectedPlayer || "Select"}
-          options={[
-            { value: "", label: "Select" },
-            ...players.map((player) => ({ value: player.player })),
-          ]}
+        <DropdownSelector
+          value={selectedPlayer}
           onChange={(value) => setSelectedPlayer(value)}
+          options={players.map((player) => ({ value: player.player }))}
+          placeholder="Player"
+          compact
+          fullWidth={false}
         />
         {activePlayer && (
           <StatPill
@@ -128,15 +127,43 @@ export default function PlayerBiosView() {
             <div className="font-display text-2xl tracking-wide text-white">
               {activePlayer.player}
             </div>
-            <div className="mt-2 grid gap-2 text-xs text-[color:var(--muted)] sm:grid-cols-2">
-              <div>Record: {activePlayer.wins}-{activePlayer.losses}-{activePlayer.halves}</div>
-              <div>Career Points: {activePlayer.points.toFixed(1)}</div>
-              <div>Pt%: {pct(activePlayer.pt_pctg)}</div>
-              <div>NPD: {activePlayer.npd.toFixed(2)}</div>
-              <div>Singles Pts: {activePlayer.singles.points.toFixed(1)}</div>
-              <div>Singles NPD: {activePlayer.singles.npd.toFixed(2)}</div>
-              <div>Fourball Pts: {activePlayer.fourball.points.toFixed(1)}</div>
-              <div>Fourball NPD: {activePlayer.fourball.npd.toFixed(2)}</div>
+            <p className="mt-2 text-sm text-[color:var(--muted)]">
+              Scouting report generated live. Expect sarcasm, stats, and a verdict.
+            </p>
+
+            <div className="mt-4 grid gap-3 sm:grid-cols-2">
+              <div className="rounded-xl border border-white/10 bg-black/30 px-4 py-3">
+                <div className="text-xs uppercase tracking-wide text-[color:var(--muted)]">
+                  Career Points
+                </div>
+                <div className="text-xl font-semibold text-white">
+                  {activePlayer.points.toFixed(1)}
+                </div>
+              </div>
+              <div className="rounded-xl border border-white/10 bg-black/30 px-4 py-3">
+                <div className="text-xs uppercase tracking-wide text-[color:var(--muted)]">
+                  Pt %
+                </div>
+                <div className="text-xl font-semibold text-white">
+                  {pct(activePlayer.pt_pctg)}
+                </div>
+              </div>
+              <div className="rounded-xl border border-white/10 bg-black/30 px-4 py-3">
+                <div className="text-xs uppercase tracking-wide text-[color:var(--muted)]">
+                  Record
+                </div>
+                <div className="text-xl font-semibold text-white">
+                  {activePlayer.wins}-{activePlayer.losses}-{activePlayer.halves}
+                </div>
+              </div>
+              <div className="rounded-xl border border-white/10 bg-black/30 px-4 py-3">
+                <div className="text-xs uppercase tracking-wide text-[color:var(--muted)]">
+                  NPD
+                </div>
+                <div className="text-xl font-semibold text-white">
+                  {activePlayer.npd.toFixed(2)}
+                </div>
+              </div>
             </div>
 
             <div className="mt-4 rounded-xl border border-white/10 bg-black/30 px-4 py-3 text-sm text-white">
@@ -144,27 +171,33 @@ export default function PlayerBiosView() {
               {reportStatus === "error" &&
                 "Scouting report unavailable. Check your Gemini API key."}
               {reportStatus === "ready" && report && (
-                <div className="space-y-2">
+                <div className="space-y-3">
                   <div className="font-semibold">{report.headline}</div>
                   <div className="text-sm text-[color:var(--muted)]">
                     {report.summary}
                   </div>
-                  <div className="text-xs uppercase tracking-[0.2em] text-[color:var(--muted)]">
-                    Strengths
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <div>
+                      <div className="text-xs uppercase tracking-[0.2em] text-[color:var(--muted)]">
+                        Strengths
+                      </div>
+                      <ul className="mt-1 text-sm">
+                        {report.strengths?.map((item: string) => (
+                          <li key={item}>• {item}</li>
+                        ))}
+                      </ul>
+                    </div>
+                    <div>
+                      <div className="text-xs uppercase tracking-[0.2em] text-[color:var(--muted)]">
+                        Weaknesses
+                      </div>
+                      <ul className="mt-1 text-sm">
+                        {report.weaknesses?.map((item: string) => (
+                          <li key={item}>• {item}</li>
+                        ))}
+                      </ul>
+                    </div>
                   </div>
-                  <ul className="text-sm">
-                    {report.strengths?.map((item: string) => (
-                      <li key={item}>• {item}</li>
-                    ))}
-                  </ul>
-                  <div className="text-xs uppercase tracking-[0.2em] text-[color:var(--muted)]">
-                    Weaknesses
-                  </div>
-                  <ul className="text-sm">
-                    {report.weaknesses?.map((item: string) => (
-                      <li key={item}>• {item}</li>
-                    ))}
-                  </ul>
                   <div className="text-xs uppercase tracking-[0.2em] text-[color:var(--muted)]">
                     Verdict
                   </div>
@@ -176,9 +209,35 @@ export default function PlayerBiosView() {
 
           <section className="rounded-2xl border border-[color:var(--line)] bg-white/5 p-4">
             <div className="text-sm uppercase tracking-[0.2em] text-[color:var(--muted)]">
+              Splits
+            </div>
+            <div className="mt-4 space-y-3 text-sm">
+              <div className="rounded-xl border border-white/10 bg-black/30 px-4 py-3">
+                <div className="text-xs uppercase tracking-wide text-[color:var(--muted)]">
+                  Singles
+                </div>
+                <div className="mt-1 text-white">
+                  Matches: {activePlayer.singles.matches} | Points:{" "}
+                  {activePlayer.singles.points.toFixed(1)} | NPD:{" "}
+                  {activePlayer.singles.npd.toFixed(2)}
+                </div>
+              </div>
+              <div className="rounded-xl border border-white/10 bg-black/30 px-4 py-3">
+                <div className="text-xs uppercase tracking-wide text-[color:var(--muted)]">
+                  Fourball
+                </div>
+                <div className="mt-1 text-white">
+                  Matches: {activePlayer.fourball.matches} | Points:{" "}
+                  {activePlayer.fourball.points.toFixed(1)} | NPD:{" "}
+                  {activePlayer.fourball.npd.toFixed(2)}
+                </div>
+              </div>
+            </div>
+
+            <div className="mt-5 text-sm uppercase tracking-[0.2em] text-[color:var(--muted)]">
               Rivalry Snapshot
             </div>
-            <div className="mt-3 space-y-2 text-sm text-white">
+            <div className="mt-2 space-y-2 text-sm text-white">
               <div>Daddy: {report?.nemesis || "No data"}</div>
               <div>Patsy: {report?.patsy || "No data"}</div>
             </div>

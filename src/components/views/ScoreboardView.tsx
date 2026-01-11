@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import useNsrcData from "@/hooks/useNsrcData";
-import SelectChip from "@/components/ui/SelectChip";
+import DropdownSelector from "@/components/ui/DropdownSelector";
 import StatPill from "@/components/ui/StatPill";
 import type { MatchLogRow } from "@/data/nsrcData";
 
@@ -136,20 +136,22 @@ export default function ScoreboardView({ lockToLatest = false }: ScoreboardViewP
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-1.5 text-xs text-[color:var(--muted)]">
+      <div className="flex items-center gap-1.5 overflow-x-auto pb-1 text-xs text-[color:var(--muted)]">
         {lockToLatest ? (
           <span className="text-xs text-[color:var(--muted)]">
             Year: <strong className="text-white">{year}</strong>
           </span>
         ) : (
-          <SelectChip
-            label="Year"
+          <DropdownSelector
             value={String(year)}
-            options={availableYears.map((value) => ({ value: String(value) }))}
             onChange={(value) => {
               setSelectedYear(Number(value));
               setExpandedKeys(new Set());
             }}
+            options={availableYears.map((value) => ({ value: String(value) }))}
+            placeholder="Year"
+            compact
+            fullWidth={false}
           />
         )}
         <StatPill label="Trip" value={trip || "—"} tone="neutral" />

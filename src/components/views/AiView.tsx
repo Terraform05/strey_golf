@@ -1,7 +1,9 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import useNsrcData from "@/hooks/useNsrcData";
+import DropdownSelector from "@/components/ui/DropdownSelector";
+import AutocompleteSelector from "@/components/ui/AutocompleteSelector";
 
 type Mode = "sportscenter" | "locker-room";
 
@@ -9,11 +11,8 @@ type OutputEntry = {
   id: string;
   title: string;
   content: string;
+  status: "loading" | "ready" | "error";
 };
-
-function buildPlaceholder(title: string, summary: string) {
-  return `${title}\n\n${summary}\n\nLLM generation is not wired yet. This will call the model and stream output here.`;
-}
 
 export default function AiView() {
   const { data } = useNsrcData();
@@ -24,6 +23,9 @@ export default function AiView() {
   const [matchupA, setMatchupA] = useState<string>("");
   const [matchupB, setMatchupB] = useState<string>("");
   const [question, setQuestion] = useState<string>("");
+  const [drawerExpanded, setDrawerExpanded] = useState<boolean>(false);
+  const [dragOffset, setDragOffset] = useState<number>(0);
+  const dragStartY = useRef<number | null>(null);
 
   const header = useMemo(
     () =>
@@ -35,7 +37,10 @@ export default function AiView() {
 
   const combinedOutput = useMemo(() => {
     if (!entries.length) return "";
-    return entries.map((entry) => entry.content).join("\n\n---\n\n");
+    return entries
+      .filter((entry) => entry.status === "ready")
+      .map((entry) => entry.content)
+      .join("\n\n---\n\n");
   }, [entries]);
 
   const yearOptions = useMemo(() => {
@@ -55,16 +60,135 @@ export default function AiView() {
     return Array.from(set).sort((a, b) => a.localeCompare(b));
   }, [data]);
 
-  function pushOutput(title: string, summary: string) {
-    const content = buildPlaceholder(title, summary);
+  async function generateOutput(
+    title: string,
+    type: "trip-summary" | "player-profile" | "matchup" | "qa",
+    dataContext: string,
+    questionText?: string
+  ) {
+    const id = `${title}-${Date.now()}`;
     setEntries((prev) => [
-      {
-        id: `${title}-${Date.now()}`,
-        title,
-        content,
-      },
+      { id, title, content: "Generating…", status: "loading" },
       ...prev,
     ]);
+    setDrawerExpanded(true);
+
+    try {
+      const res = await fetch("/api/ai/generate", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          type,
+          tone: mode,
+          dataContext,
+          question: questionText,
+        }),
+      });
+      if (!res.ok) throw new Error("AI generate failed");
+      const data = await res.json();
+      setEntries((prev) =>
+        prev.map((entry) =>
+          entry.id === id
+            ? { ...entry, content: data.text || "", status: "ready" }
+            : entry
+        )
+      );
+    } catch (error) {
+      setEntries((prev) =>
+        prev.map((entry) =>
+          entry.id === id
+            ? { ...entry, content: "Generation failed.", status: "error" }
+            : entry
+        )
+      );
+    }
+  }
+
+  function buildTripContext() {
+    if (!data || !selectedYear) return "No data available.";
+    const year = Number(selectedYear);
+    const teamRow = data.team_results.find((row) => row.year === year);
+    const yearRows = data.match_log.filter((row) => row.year === year);
+
+    const roundTotals = new Map<string, { cali: number; tex: number }>();
+    yearRows.forEach((row) => {
+      const key = `Round ${row.round} - ${row.format}`;
+      if (!roundTotals.has(key)) roundTotals.set(key, { cali: 0, tex: 0 });
+      const group = roundTotals.get(key)!;
+      const div = row.format === "Fourball" ? 2 : 1;
+      if (row.team === "Cali") group.cali += (row.points ?? 0) / div;
+      if (row.team === "Tex-Mex") group.tex += (row.points ?? 0) / div;
+    });
+
+    const playerTotals = new Map<
+      string,
+      { points: number; w: number; l: number; h: number }
+    >();
+    yearRows.forEach((row) => {
+      if (!playerTotals.has(row.player)) {
+        playerTotals.set(row.player, { points: 0, w: 0, l: 0, h: 0 });
+      }
+      const agg = playerTotals.get(row.player)!;
+      agg.points += row.points ?? 0;
+      agg.w += row.w;
+      agg.l += row.l;
+      agg.h += row.h;
+    });
+    const sortedPlayers = Array.from(playerTotals.entries())
+      .map(([player, agg]) => ({ player, ...agg }))
+      .sort((a, b) => b.points - a.points);
+
+    const contextLines = [
+      `Year: ${selectedYear}`,
+      teamRow
+        ? `Trip: ${teamRow.trip} | Location: ${teamRow.location} | Final: Cali ${teamRow.cali_points} - Tex-Mex ${teamRow.tex_points}`
+        : "Trip: Unknown",
+      "Round totals:",
+      ...Array.from(roundTotals.entries()).map(
+        ([label, totals]) =>
+          `${label}: Cali ${totals.cali.toFixed(1)} / Tex-Mex ${totals.tex.toFixed(1)}`
+      ),
+      "Top players by points:",
+      ...sortedPlayers
+        .slice(0, 6)
+        .map((p) => `${p.player}: ${p.points.toFixed(1)} (${p.w}-${p.l}-${p.h})`),
+    ];
+
+    return contextLines.join("\n");
+  }
+
+  function buildPlayerContext(playerName: string) {
+    if (!data) return "No data available.";
+    const player = data.player_aggregates.find(
+      (row) => row.player === playerName
+    );
+    if (!player) return "Player not found.";
+    const nemesis = data.h2h_matrix[player.player]
+      ? Object.entries(data.h2h_matrix[player.player]).sort(
+          (a, b) => a[1] - b[1]
+        )[0]?.[0]
+      : "";
+    const patsy = data.h2h_matrix[player.player]
+      ? Object.entries(data.h2h_matrix[player.player]).sort(
+          (a, b) => b[1] - a[1]
+        )[0]?.[0]
+      : "";
+
+    return [
+      `Player: ${player.player}`,
+      `Record: ${player.wins}-${player.losses}-${player.halves}`,
+      `Career Points: ${player.points.toFixed(1)} | Pt%: ${(player.pt_pctg * 100).toFixed(1)}% | NPD: ${player.npd.toFixed(2)}`,
+      `Singles: ${player.singles.points.toFixed(1)} pts, NPD ${player.singles.npd.toFixed(2)}`,
+      `Fourball: ${player.fourball.points.toFixed(1)} pts, NPD ${player.fourball.npd.toFixed(2)}`,
+      `Nemesis: ${nemesis || "Unknown"} | Patsy: ${patsy || "Unknown"}`,
+    ].join("\n");
+  }
+
+  function buildMatchupContext(a: string, b: string) {
+    if (!data) return "No data available.";
+    const aContext = buildPlayerContext(a);
+    const bContext = buildPlayerContext(b);
+    return `Matchup:\n${aContext}\n\n${bContext}`;
   }
 
   function readAloud() {
@@ -77,22 +201,44 @@ export default function AiView() {
     window.speechSynthesis.speak(utterance);
   }
 
+  function onHandleTouchStart(event: React.TouchEvent<HTMLButtonElement>) {
+    dragStartY.current = event.touches[0].clientY;
+    setDragOffset(0);
+  }
+
+  function onHandleTouchMove(event: React.TouchEvent<HTMLButtonElement>) {
+    if (dragStartY.current == null) return;
+    const currentY = event.touches[0].clientY;
+    const delta = currentY - dragStartY.current;
+    setDragOffset(delta);
+  }
+
+  function onHandleTouchEnd() {
+    const threshold = 60;
+    if (dragOffset > threshold) {
+      setDrawerExpanded(false);
+    } else if (dragOffset < -threshold) {
+      setDrawerExpanded(true);
+    }
+    setDragOffset(0);
+    dragStartY.current = null;
+  }
+
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <div className="font-display text-2xl tracking-wide text-white">
-            AI View
-          </div>
-          <div className="text-xs uppercase tracking-[0.2em] text-[color:var(--muted)]">
-            {header}
-          </div>
-        </div>
-        <div className="inline-flex overflow-hidden rounded-full border border-[color:var(--line)] bg-white/5">
+    <div
+      className="space-y-4"
+      style={{
+        paddingBottom: drawerExpanded
+          ? "calc(env(safe-area-inset-bottom) + 48vh)"
+          : "calc(env(safe-area-inset-bottom) + 60px)",
+      }}
+    >
+      <div className="flex flex-wrap items-center justify-end gap-3">
+        <div className="flex w-full overflow-hidden rounded-full border border-[color:var(--line)] bg-white/5">
           <button
             type="button"
             onClick={() => setMode("sportscenter")}
-            className={`px-4 py-2 text-xs font-semibold uppercase tracking-wide ${
+            className={`flex-1 px-4 py-2 text-xs font-semibold uppercase tracking-wide ${
               mode === "sportscenter"
                 ? "bg-white/15 text-white"
                 : "text-[color:var(--muted)]"
@@ -103,122 +249,120 @@ export default function AiView() {
           <button
             type="button"
             onClick={() => setMode("locker-room")}
-            className={`px-4 py-2 text-xs font-semibold uppercase tracking-wide ${
+            className={`flex-1 px-4 py-2 text-xs font-semibold uppercase tracking-wide ${
               mode === "locker-room"
                 ? "bg-white/15 text-white"
                 : "text-[color:var(--muted)]"
             }`}
           >
-            NSSportsCenter
+            NS SportsCenter
           </button>
         </div>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-2">
-        <section className="rounded-2xl border border-[color:var(--line)] bg-white/5 p-4">
+      <div className="grid gap-3 lg:grid-cols-2">
+        <section className="rounded-2xl border border-[color:var(--line)] bg-white/5 p-3">
           <div className="text-sm uppercase tracking-[0.2em] text-[color:var(--muted)]">
             Year Recap
           </div>
           <div className="mt-3 grid gap-3 text-sm text-white">
-            <select
+            <DropdownSelector
               value={selectedYear}
-              onChange={(event) => setSelectedYear(event.target.value)}
-              className="rounded-xl border border-white/10 bg-black/40 px-3 py-2 text-sm text-white"
-            >
-              <option value="">Select year</option>
-              {yearOptions.map((year) => (
-                <option key={year} value={year}>
-                  {year}
-                </option>
-              ))}
-            </select>
+              onChange={setSelectedYear}
+              options={yearOptions.map((year) => ({ value: year }))}
+              placeholder="Select year"
+            />
             <button
               type="button"
               onClick={() =>
-                pushOutput(
-                  "Trip Recap",
-                  `Generate a full round-by-round recap for ${selectedYear || "the selected year"}, with MVPs, rivals, and team totals.`
-                )
+                generateOutput("Trip Recap", "trip-summary", buildTripContext())
               }
-              className="rounded-xl border border-white/20 bg-white/15 px-3 py-2 text-xs font-semibold uppercase tracking-wide text-white"
+              disabled={!selectedYear}
+              className={`rounded-xl border px-3 py-2 text-xs font-semibold uppercase tracking-wide ${
+                selectedYear
+                  ? "border-white/20 bg-white/15 text-white"
+                  : "cursor-not-allowed border-white/10 bg-white/5 text-[color:var(--muted)]"
+              }`}
             >
               Generate
             </button>
           </div>
         </section>
 
-        <section className="rounded-2xl border border-[color:var(--line)] bg-white/5 p-4">
+        <section className="rounded-2xl border border-[color:var(--line)] bg-white/5 p-3">
           <div className="text-sm uppercase tracking-[0.2em] text-[color:var(--muted)]">
             Player Profile
           </div>
           <div className="mt-3 grid gap-3 text-sm text-white">
-            <input
-              list="ai-player-list"
+            <AutocompleteSelector
+              listId="ai-player-list"
               value={selectedPlayer}
-              onChange={(event) => setSelectedPlayer(event.target.value)}
+              onChange={setSelectedPlayer}
+              options={playerOptions}
               placeholder="Search player"
-              className="rounded-xl border border-white/10 bg-black/40 px-3 py-2 text-sm text-white"
             />
-            <datalist id="ai-player-list">
-              {playerOptions.map((player) => (
-                <option key={player} value={player} />
-              ))}
-            </datalist>
             <button
               type="button"
               onClick={() =>
-                pushOutput(
+                generateOutput(
                   "Player Profile",
-                  `Generate a scouting report for ${selectedPlayer || "the selected player"} with history, strengths, and nemesis callouts.`
+                  "player-profile",
+                  buildPlayerContext(selectedPlayer)
                 )
               }
-              className="rounded-xl border border-white/20 bg-white/15 px-3 py-2 text-xs font-semibold uppercase tracking-wide text-white"
+              disabled={!selectedPlayer}
+              className={`rounded-xl border px-3 py-2 text-xs font-semibold uppercase tracking-wide ${
+                selectedPlayer
+                  ? "border-white/20 bg-white/15 text-white"
+                  : "cursor-not-allowed border-white/10 bg-white/5 text-[color:var(--muted)]"
+              }`}
             >
               Generate
             </button>
           </div>
         </section>
 
-        <section className="rounded-2xl border border-[color:var(--line)] bg-white/5 p-4">
+        <section className="rounded-2xl border border-[color:var(--line)] bg-white/5 p-3">
           <div className="text-sm uppercase tracking-[0.2em] text-[color:var(--muted)]">
             Pre-Round Matchup
           </div>
           <div className="mt-3 grid gap-3 text-sm text-white">
-            <input
-              list="ai-matchup-list"
+            <AutocompleteSelector
+              listId="ai-matchup-list"
               value={matchupA}
-              onChange={(event) => setMatchupA(event.target.value)}
+              onChange={setMatchupA}
+              options={playerOptions}
               placeholder="Search player A"
-              className="rounded-xl border border-white/10 bg-black/40 px-3 py-2 text-sm text-white"
             />
-            <input
-              list="ai-matchup-list"
+            <AutocompleteSelector
+              listId="ai-matchup-list"
               value={matchupB}
-              onChange={(event) => setMatchupB(event.target.value)}
+              onChange={setMatchupB}
+              options={playerOptions}
               placeholder="Search player B"
-              className="rounded-xl border border-white/10 bg-black/40 px-3 py-2 text-sm text-white"
             />
-            <datalist id="ai-matchup-list">
-              {playerOptions.map((player) => (
-                <option key={player} value={player} />
-              ))}
-            </datalist>
             <button
               type="button"
               onClick={() =>
-                pushOutput(
+                generateOutput(
                   "Pre-Round Matchup",
-                  `Generate a predictive preview for ${matchupA || "Player A"} vs ${matchupB || "Player B"} with historical trends and key matchups.`
+                  "matchup",
+                  buildMatchupContext(matchupA, matchupB)
                 )
               }
-              className="rounded-xl border border-white/20 bg-white/15 px-3 py-2 text-xs font-semibold uppercase tracking-wide text-white"
+              disabled={!matchupA || !matchupB}
+              className={`rounded-xl border px-3 py-2 text-xs font-semibold uppercase tracking-wide ${
+                matchupA && matchupB
+                  ? "border-white/20 bg-white/15 text-white"
+                  : "cursor-not-allowed border-white/10 bg-white/5 text-[color:var(--muted)]"
+              }`}
             >
               Generate
             </button>
           </div>
         </section>
 
-        <section className="rounded-2xl border border-[color:var(--line)] bg-white/5 p-4">
+        <section className="rounded-2xl border border-[color:var(--line)] bg-white/5 p-3">
           <div className="text-sm uppercase tracking-[0.2em] text-[color:var(--muted)]">
             Q + A
           </div>
@@ -232,14 +376,14 @@ export default function AiView() {
             <button
               type="button"
               onClick={() =>
-                pushOutput(
-                  "Q + A",
-                  question
-                    ? `Answer: ${question}`
-                    : "Answer the question with stats, references, and a witty tone."
-                )
+                generateOutput("Q + A", "qa", buildTripContext(), question)
               }
-              className="rounded-xl border border-white/20 bg-white/15 px-3 py-2 text-xs font-semibold uppercase tracking-wide text-white"
+              disabled={!question.trim()}
+              className={`rounded-xl border px-3 py-2 text-xs font-semibold uppercase tracking-wide ${
+                question.trim()
+                  ? "border-white/20 bg-white/15 text-white"
+                  : "cursor-not-allowed border-white/10 bg-white/5 text-[color:var(--muted)]"
+              }`}
             >
               Generate
             </button>
@@ -247,40 +391,73 @@ export default function AiView() {
         </section>
       </div>
 
-      <section className="rounded-2xl border border-[color:var(--line)] bg-black/30 p-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="text-sm uppercase tracking-[0.2em] text-[color:var(--muted)]">
-            Output
-          </div>
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={readAloud}
-              className="rounded-full border border-white/20 bg-white/15 px-4 py-2 text-xs font-semibold uppercase tracking-wide text-white"
-            >
-              Read Aloud
-            </button>
-            <button
-              type="button"
-              onClick={() => setEntries([])}
-              className="rounded-full border border-white/10 bg-transparent px-4 py-2 text-xs font-semibold uppercase tracking-wide text-[color:var(--muted)]"
-            >
-              Clear
-            </button>
-          </div>
-        </div>
+      <div className="fixed inset-x-0 bottom-0 z-30">
+        <div
+          className="flex w-full flex-col overflow-hidden border-t border-[color:var(--line)] bg-[rgba(7,11,20,0.96)] shadow-[0_-18px_40px_rgba(0,0,0,0.4)] backdrop-blur transition-[height] duration-200"
+          style={{
+            height: drawerExpanded ? "60vh" : "44px",
+          }}
+        >
+          <button
+            type="button"
+            onClick={() => setDrawerExpanded((prev) => !prev)}
+            onTouchStart={onHandleTouchStart}
+            onTouchMove={onHandleTouchMove}
+            onTouchEnd={onHandleTouchEnd}
+            className="flex w-full touch-none items-center justify-center border-b border-white/10 py-3"
+            aria-expanded={drawerExpanded}
+          >
+            <span className="h-1.5 w-16 rounded-full bg-white/25" />
+          </button>
 
-        <div className="mt-3 max-h-[45vh] overflow-y-auto rounded-xl border border-white/10 bg-black/40 p-4 text-sm text-[color:var(--text)]">
-          {combinedOutput ? (
-            <pre className="whitespace-pre-wrap font-sans">{combinedOutput}</pre>
-          ) : (
-            <p className="text-[color:var(--muted)]">
-              Generated outputs will appear here. Tap “Read Aloud” to play the
-              full script on iPhone Safari.
-            </p>
-          )}
+          <div className="flex items-center justify-between gap-3 border-b border-white/10 px-4 py-3">
+            <div className="text-xs uppercase tracking-[0.2em] text-[color:var(--muted)]">
+              Output
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={readAloud}
+                className="rounded-full border border-white/20 bg-white/15 px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wide text-white"
+              >
+                Read Aloud
+              </button>
+              <button
+                type="button"
+                onClick={() => setEntries([])}
+                className="rounded-full border border-white/10 bg-transparent px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wide text-[color:var(--muted)]"
+              >
+                Clear
+              </button>
+            </div>
+          </div>
+
+          <div
+            className={`flex-1 overflow-y-auto px-4 py-3 text-sm text-[color:var(--text)] ${
+              drawerExpanded ? "pb-[calc(env(safe-area-inset-bottom)+12px)]" : ""
+            }`}
+          >
+            {entries.length ? (
+              <div className="space-y-4">
+                {entries.map((entry) => (
+                  <div key={entry.id}>
+                    <div className="text-xs uppercase tracking-[0.2em] text-[color:var(--muted)]">
+                      {entry.title}
+                    </div>
+                    <pre className="mt-2 whitespace-pre-wrap font-sans text-sm text-[color:var(--text)]">
+                      {entry.content}
+                    </pre>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="text-[color:var(--muted)]">
+                Generated outputs appear here. Tap the handle to expand.
+              </p>
+            )}
+          </div>
         </div>
-      </section>
+      </div>
     </div>
   );
 }

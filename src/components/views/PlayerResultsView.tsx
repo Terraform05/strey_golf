@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import useNsrcData from "@/hooks/useNsrcData";
-import SelectChip from "@/components/ui/SelectChip";
+import DropdownSelector from "@/components/ui/DropdownSelector";
 import StatPill from "@/components/ui/StatPill";
 import { cmp, pct } from "@/utils/stats";
 
@@ -161,15 +161,17 @@ export default function PlayerResultsView() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-1.5 text-xs text-[color:var(--muted)]">
-        <SelectChip
-          label="Trip"
+      <div className="flex items-center gap-1.5 overflow-x-auto pb-1 text-xs text-[color:var(--muted)]">
+        <DropdownSelector
           value={selectedTrip}
-          options={[{ value: "All" }, ...availableTrips.map((trip) => ({ value: trip }))]}
           onChange={(value) => {
             setSelectedTrip(value);
             setExpandedPlayers(new Set());
           }}
+          options={[{ value: "All" }, ...availableTrips.map((trip) => ({ value: trip }))]}
+          placeholder="Trip"
+          compact
+          fullWidth={false}
         />
         <StatPill
           label="Players"

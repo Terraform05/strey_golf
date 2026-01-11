@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import useNsrcData from "@/hooks/useNsrcData";
-import SelectChip from "@/components/ui/SelectChip";
+import DropdownSelector from "@/components/ui/DropdownSelector";
 import StatPill from "@/components/ui/StatPill";
 import type { MatchLogRow } from "@/data/nsrcData";
 import { cmp, pct, pointsFromResult } from "@/utils/stats";
@@ -202,31 +202,35 @@ export default function PlayerMatchHistoryView() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-1.5 text-xs text-[color:var(--muted)]">
-        <SelectChip
-          label="Year"
+      <div className="flex items-center gap-1.5 overflow-x-auto pb-1 text-xs text-[color:var(--muted)]">
+        <DropdownSelector
           value={selectedYear}
-          options={[
-            { value: "All" },
-            ...availableYears.map((year) => ({ value: String(year) })),
-          ]}
           onChange={(value) => {
             setSelectedYear(value);
             setExpandedPlayers(new Set());
           }}
+          options={[
+            { value: "All" },
+            ...availableYears.map((year) => ({ value: String(year) })),
+          ]}
+          placeholder="Year"
+          compact
+          fullWidth={false}
         />
-        <SelectChip
-          label="Format"
+        <DropdownSelector
           value={format}
+          onChange={(value) => {
+            setFormat(value);
+            setExpandedPlayers(new Set());
+          }}
           options={[
             { value: "Both" },
             { value: "Fourball" },
             { value: "Singles" },
           ]}
-          onChange={(value) => {
-            setFormat(value);
-            setExpandedPlayers(new Set());
-          }}
+          placeholder="Format"
+          compact
+          fullWidth={false}
         />
         <StatPill label="Players" value={String(players.length)} tone="neutral" />
       </div>

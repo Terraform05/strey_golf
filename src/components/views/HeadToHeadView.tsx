@@ -3,7 +3,7 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import useNsrcData from "@/hooks/useNsrcData";
-import SelectChip from "@/components/ui/SelectChip";
+import DropdownSelector from "@/components/ui/DropdownSelector";
 import StatPill from "@/components/ui/StatPill";
 import type { MatchLogRow } from "@/data/nsrcData";
 import { cmp, fmtInt } from "@/utils/stats";
@@ -197,19 +197,21 @@ export default function HeadToHeadView() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-1.5 text-xs text-[color:var(--muted)]">
-        <SelectChip
-          label="Year"
+      <div className="flex items-center gap-1.5 overflow-x-auto pb-1 text-xs text-[color:var(--muted)]">
+        <DropdownSelector
           value={selectedYear}
-          options={[
-            { value: "All" },
-            ...availableYears.map((year) => ({ value: String(year) })),
-          ]}
           onChange={(value) => {
             setSelectedYear(value);
             setExpandedPlayers(new Set());
             setSort(DEFAULT_SORT);
           }}
+          options={[
+            { value: "All" },
+            ...availableYears.map((year) => ({ value: String(year) })),
+          ]}
+          placeholder="Year"
+          compact
+          fullWidth={false}
         />
         <StatPill label="Format" value="Singles" tone="neutral" />
         <StatPill label="Players" value={String(collapsed.length)} tone="neutral" />

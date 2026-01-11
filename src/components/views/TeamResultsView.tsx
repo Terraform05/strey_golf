@@ -54,7 +54,7 @@ export default function TeamResultsView() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-1.5">
+      <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
         <StatPill label="Tournaments" value={String(rows.length)} tone="neutral" />
         <StatPill label="Cali Wins" value={String(winCounts.cali)} tone="blue" />
         <StatPill label="Tex Wins" value={String(winCounts.tex)} tone="red" />
