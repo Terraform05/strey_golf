@@ -1,10 +1,13 @@
 "use client";
 
 import { useMemo, useState, type ReactNode } from "react";
-import { ChevronDown, ChevronRight } from "lucide-react";
+import { ChevronDown, ChevronUp } from "lucide-react";
 import useNsrcData from "@/hooks/useNsrcData";
 import DropdownSelector from "@/components/ui/DropdownSelector";
 import StatPill from "@/components/ui/StatPill";
+import DataTable from "@/components/ui/DataTable";
+import TwoLineText from "@/components/ui/TwoLineText";
+import { splitName } from "@/utils/name";
 import type { MatchLogRow } from "@/data/nsrcData";
 import { cmp, fmtInt } from "@/utils/stats";
 
@@ -15,11 +18,12 @@ type SortState = {
 
 const DEFAULT_SORT: SortState = { col: "ptsdiff", dir: "desc" };
 
-function sortIndicator(sort: SortState, col: SortState["col"]) {
+function sortIndicator(sort: SortState, col: SortState["col"]): ReactNode {
   const activeCol = sort.col ?? DEFAULT_SORT.col;
   const activeDir = sort.dir ?? DEFAULT_SORT.dir;
-  if (activeCol !== col) return "";
-  return activeDir === "asc" ? "^" : "v";
+  if (activeCol !== col) return null;
+  const Icon = activeDir === "asc" ? ChevronUp : ChevronDown;
+  return <Icon className="h-3 w-3" />;
 }
 
 function triToggleSort(sort: SortState, col: SortState["col"]) {
@@ -197,7 +201,7 @@ export default function HeadToHeadView() {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center gap-1.5 overflow-x-auto pb-1 text-xs text-[color:var(--muted)]">
+      <div className="space-y-2 text-xs text-[color:var(--muted)]">
         <DropdownSelector
           value={selectedYear}
           onChange={(value) => {
@@ -205,59 +209,70 @@ export default function HeadToHeadView() {
             setExpandedPlayers(new Set());
             setSort(DEFAULT_SORT);
           }}
+          label="Year"
+          placeholder="Select"
           options={[
             { value: "All" },
             ...availableYears.map((year) => ({ value: String(year) })),
           ]}
-          placeholder="Year"
-          compact
-          fullWidth={false}
         />
-        <StatPill label="Format" value="Singles" tone="neutral" />
-        <StatPill label="Players" value={String(collapsed.length)} tone="neutral" />
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
+          <StatPill label="Format" value="Singles" tone="neutral" />
+          <StatPill label="Players" value={String(collapsed.length)} tone="neutral" />
+        </div>
       </div>
 
-      <div className="overflow-hidden rounded-2xl border border-[color:var(--line)]">
-        <table className="table-base table-sticky w-full table-fixed text-xs">
+      <DataTable columns={5} variant="spread">
           <thead>
             <tr className="bg-[rgba(11,18,32,0.95)] text-[color:var(--muted)]">
               <th
                 className="cursor-pointer px-3 py-2 text-left"
                 onClick={() => setSort(triToggleSort(sort, "player"))}
               >
-                Player {sortIndicator(sort, "player")}
+                <span className="inline-flex items-center gap-1">
+                  Player {sortIndicator(sort, "player")}
+                </span>
               </th>
               <th
                 className="cursor-pointer px-3 py-2 text-center"
                 onClick={() => setSort(triToggleSort(sort, "w"))}
               >
-                W {sortIndicator(sort, "w")}
+                <span className="inline-flex items-center gap-1">
+                  W {sortIndicator(sort, "w")}
+                </span>
               </th>
               <th
                 className="cursor-pointer px-3 py-2 text-center"
                 onClick={() => setSort(triToggleSort(sort, "l"))}
               >
-                L {sortIndicator(sort, "l")}
+                <span className="inline-flex items-center gap-1">
+                  L {sortIndicator(sort, "l")}
+                </span>
               </th>
               <th
                 className="cursor-pointer px-3 py-2 text-center"
                 onClick={() => setSort(triToggleSort(sort, "h"))}
               >
-                H {sortIndicator(sort, "h")}
+                <span className="inline-flex items-center gap-1">
+                  H {sortIndicator(sort, "h")}
+                </span>
               </th>
               <th
                 className="cursor-pointer px-3 py-2 text-center"
                 onClick={() => setSort(triToggleSort(sort, "ptsdiff"))}
               >
-                PtsDiff {sortIndicator(sort, "ptsdiff")}
+                <span className="inline-flex items-center gap-1">
+                  PtsDiff {sortIndicator(sort, "ptsdiff")}
+                </span>
               </th>
             </tr>
           </thead>
           <tbody>
             {collapsed.flatMap((player) => {
               const isOpen = expandedPlayers.has(player.player);
-              const ChevronIcon = isOpen ? ChevronDown : ChevronRight;
+              const ChevronIcon = isOpen ? ChevronUp : ChevronDown;
               const rows: ReactNode[] = [];
+              const { first, last } = splitName(player.player);
 
               const isLeader =
                 ptsLeaderValue > 0 && player.ptsdiff === ptsLeaderValue;
@@ -278,8 +293,12 @@ export default function HeadToHeadView() {
                   }
                 >
                   <td className="px-3 py-2 text-left">
-                    <ChevronIcon className="mr-2 h-3 w-3 text-[color:var(--muted)]" />
-                    {player.player}
+                    <div className="grid w-full grid-cols-[minmax(0,1fr)_12px] items-center gap-2">
+                      <span className="min-w-0">
+                        <TwoLineText line1={first} line2={last} />
+                      </span>
+                      <ChevronIcon className="h-3 w-3 shrink-0 text-[color:var(--muted)]" />
+                    </div>
                   </td>
                   <td className="px-3 py-2 text-center">{fmtInt(player.w)}</td>
                   <td className="px-3 py-2 text-center">{fmtInt(player.l)}</td>
@@ -299,12 +318,19 @@ export default function HeadToHeadView() {
                   (a, b) => cmp(a.ptsdiff, b.ptsdiff) * -1 || cmp(a.opp, b.opp)
                 );
                 oppRows.forEach((opp) => {
+                  const oppName = splitName(opp.opp);
                   rows.push(
                     <tr
                       key={`${player.player}-${opp.opp}`}
                       className="border-t border-[color:var(--line)] text-[color:var(--muted)]"
                     >
-                      <td className="px-3 py-2 text-left">vs. {opp.opp}</td>
+                      <td className="px-3 py-2 text-left">
+                        <TwoLineText
+                          line1={oppName.first}
+                          line2={oppName.last}
+                          prefix="vs"
+                        />
+                      </td>
                       <td className="px-3 py-2 text-center">{fmtInt(opp.w)}</td>
                       <td className="px-3 py-2 text-center">{fmtInt(opp.l)}</td>
                       <td className="px-3 py-2 text-center">{fmtInt(opp.h)}</td>
@@ -323,8 +349,7 @@ export default function HeadToHeadView() {
               return rows;
             })}
           </tbody>
-        </table>
-      </div>
+      </DataTable>
 
       <p className="text-xs text-[color:var(--muted)]">
         Tap a player row to expand opponents.

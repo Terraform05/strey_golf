@@ -7,6 +7,7 @@ type AutocompleteSelectorProps = {
   value: string;
   onChange: (value: string) => void;
   options: string[];
+  label?: string;
   placeholder?: string;
   listId: string;
   fullWidth?: boolean;
@@ -17,6 +18,7 @@ export default function AutocompleteSelector({
   value,
   onChange,
   options,
+  label,
   placeholder = "Search",
   listId,
   fullWidth = true,
@@ -24,14 +26,17 @@ export default function AutocompleteSelector({
 }: AutocompleteSelectorProps) {
   const [open, setOpen] = useState(false);
   const wrapperRef = useRef<HTMLDivElement | null>(null);
+  const inputRef = useRef<HTMLInputElement | null>(null);
   const [menuMinWidth, setMenuMinWidth] = useState<number>(0);
 
   const filtered = useMemo(() => {
-    const query = value.trim().toLowerCase();
-    if (!query) return options.slice(0, 12);
-    return options
-      .filter((option) => option.toLowerCase().includes(query))
-      .slice(0, 12);
+    const rawQuery = value.trim().toLowerCase();
+    const hasExactMatch = options.some(
+      (option) => option.toLowerCase() === rawQuery
+    );
+    const query = hasExactMatch ? "" : rawQuery;
+    if (!query) return options;
+    return options.filter((option) => option.toLowerCase().includes(query));
   }, [options, value]);
 
   useEffect(() => {
@@ -60,26 +65,41 @@ export default function AutocompleteSelector({
       <Selector
         fullWidth={fullWidth}
         compact={compact}
-        className={open ? "rounded-b-none" : ""}
+        className=""
       >
-        <input
-          value={value}
-          onChange={(event) => {
-            onChange(event.target.value);
-            setOpen(true);
-          }}
-          onFocus={() => setOpen(true)}
-          placeholder={placeholder}
-          className={`h-full w-full bg-transparent outline-none ${
-            compact ? "text-[10px]" : "text-sm"
-          } ${
-            value ? "text-white" : "text-[color:var(--muted)]"
-          }`}
-        />
+        <div
+          className="flex w-full items-center gap-2"
+          onClick={() => inputRef.current?.focus()}
+        >
+          {label ? (
+            <span
+              className={`whitespace-nowrap uppercase tracking-[0.12em] text-[color:var(--muted)] ${
+                compact ? "text-[10px]" : "text-[10px]"
+              }`}
+            >
+              {label}
+            </span>
+          ) : null}
+          <input
+            ref={inputRef}
+            value={value}
+            onChange={(event) => {
+              onChange(event.target.value);
+              setOpen(true);
+            }}
+            onFocus={() => setOpen(true)}
+            placeholder={placeholder}
+            className={`h-full w-full bg-transparent outline-none pr-6 ${
+              compact ? "text-[10px]" : "text-[10px]"
+            } ${value ? "text-white" : "text-[color:var(--muted)]"}`}
+          />
+        </div>
         <button
           type="button"
           onClick={() => setOpen((prev) => !prev)}
-          className="absolute right-3 top-1/2 -translate-y-1/2 text-[color:var(--muted)]"
+          className={`absolute top-1/2 -translate-y-1/2 text-[color:var(--muted)] ${
+            compact ? "right-2.5" : "right-3"
+          }`}
           aria-label="Toggle options"
         >
           ▾
@@ -87,7 +107,7 @@ export default function AutocompleteSelector({
       </Selector>
       {open && filtered.length > 0 && (
         <div
-          className="absolute z-40 mt-0 w-max rounded-b-xl border border-t-0 border-white/10 bg-[color:var(--card)] p-1 shadow-[0_12px_28px_rgba(0,0,0,0.35)]"
+          className="absolute left-0 top-full z-40 mt-1 w-full max-h-[45vh] overflow-y-auto rounded-2xl border border-white/10 bg-[color:var(--card)] p-1 shadow-[0_12px_28px_rgba(0,0,0,0.35)]"
           style={{ minWidth: menuMinWidth, maxWidth: "90vw" }}
         >
           {filtered.map((option) => (
@@ -98,7 +118,7 @@ export default function AutocompleteSelector({
                 onChange(option);
                 setOpen(false);
               }}
-              className="w-full rounded-lg px-3 py-2 text-left text-xs text-white hover:bg-white/5"
+              className="w-full rounded-lg px-3 py-2 text-left text-xs text-white hover:bg-white/5 whitespace-normal break-words"
             >
               {option}
             </button>

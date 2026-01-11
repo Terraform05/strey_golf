@@ -255,14 +255,14 @@ export default function AiView() {
                 : "text-[color:var(--muted)]"
             }`}
           >
-            NS SportsCenter
+            Locker-Room
           </button>
         </div>
       </div>
 
       <div className="grid gap-3 lg:grid-cols-2">
         <section className="rounded-2xl border border-[color:var(--line)] bg-white/5 p-3">
-          <div className="text-sm uppercase tracking-[0.2em] text-[color:var(--muted)]">
+          <div className="text-[10px] uppercase tracking-[0.18em] text-white/70">
             Year Recap
           </div>
           <div className="mt-3 grid gap-3 text-sm text-white">
@@ -270,7 +270,8 @@ export default function AiView() {
               value={selectedYear}
               onChange={setSelectedYear}
               options={yearOptions.map((year) => ({ value: year }))}
-              placeholder="Select year"
+              label="Year"
+              placeholder="Select"
             />
             <button
               type="button"
@@ -278,7 +279,7 @@ export default function AiView() {
                 generateOutput("Trip Recap", "trip-summary", buildTripContext())
               }
               disabled={!selectedYear}
-              className={`rounded-xl border px-3 py-2 text-xs font-semibold uppercase tracking-wide ${
+              className={`min-h-[26px] rounded-full border px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.18em] ${
                 selectedYear
                   ? "border-white/20 bg-white/15 text-white"
                   : "cursor-not-allowed border-white/10 bg-white/5 text-[color:var(--muted)]"
@@ -290,7 +291,7 @@ export default function AiView() {
         </section>
 
         <section className="rounded-2xl border border-[color:var(--line)] bg-white/5 p-3">
-          <div className="text-sm uppercase tracking-[0.2em] text-[color:var(--muted)]">
+          <div className="text-[10px] uppercase tracking-[0.18em] text-white/70">
             Player Profile
           </div>
           <div className="mt-3 grid gap-3 text-sm text-white">
@@ -299,7 +300,8 @@ export default function AiView() {
               value={selectedPlayer}
               onChange={setSelectedPlayer}
               options={playerOptions}
-              placeholder="Search player"
+              label="Player"
+              placeholder="Search"
             />
             <button
               type="button"
@@ -311,7 +313,7 @@ export default function AiView() {
                 )
               }
               disabled={!selectedPlayer}
-              className={`rounded-xl border px-3 py-2 text-xs font-semibold uppercase tracking-wide ${
+              className={`min-h-[26px] rounded-full border px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.18em] ${
                 selectedPlayer
                   ? "border-white/20 bg-white/15 text-white"
                   : "cursor-not-allowed border-white/10 bg-white/5 text-[color:var(--muted)]"
@@ -323,7 +325,7 @@ export default function AiView() {
         </section>
 
         <section className="rounded-2xl border border-[color:var(--line)] bg-white/5 p-3">
-          <div className="text-sm uppercase tracking-[0.2em] text-[color:var(--muted)]">
+          <div className="text-[10px] uppercase tracking-[0.18em] text-white/70">
             Pre-Round Matchup
           </div>
           <div className="mt-3 grid gap-3 text-sm text-white">
@@ -332,14 +334,16 @@ export default function AiView() {
               value={matchupA}
               onChange={setMatchupA}
               options={playerOptions}
-              placeholder="Search player A"
+              label="Matchup A"
+              placeholder="Search"
             />
             <AutocompleteSelector
               listId="ai-matchup-list"
               value={matchupB}
               onChange={setMatchupB}
               options={playerOptions}
-              placeholder="Search player B"
+              label="Matchup B"
+              placeholder="Search"
             />
             <button
               type="button"
@@ -351,7 +355,7 @@ export default function AiView() {
                 )
               }
               disabled={!matchupA || !matchupB}
-              className={`rounded-xl border px-3 py-2 text-xs font-semibold uppercase tracking-wide ${
+              className={`min-h-[26px] rounded-full border px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.18em] ${
                 matchupA && matchupB
                   ? "border-white/20 bg-white/15 text-white"
                   : "cursor-not-allowed border-white/10 bg-white/5 text-[color:var(--muted)]"
@@ -363,7 +367,7 @@ export default function AiView() {
         </section>
 
         <section className="rounded-2xl border border-[color:var(--line)] bg-white/5 p-3">
-          <div className="text-sm uppercase tracking-[0.2em] text-[color:var(--muted)]">
+          <div className="text-[10px] uppercase tracking-[0.18em] text-white/70">
             Q + A
           </div>
           <div className="mt-3 grid gap-3 text-sm text-white">
@@ -379,7 +383,7 @@ export default function AiView() {
                 generateOutput("Q + A", "qa", buildTripContext(), question)
               }
               disabled={!question.trim()}
-              className={`rounded-xl border px-3 py-2 text-xs font-semibold uppercase tracking-wide ${
+              className={`min-h-[26px] rounded-full border px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.18em] ${
                 question.trim()
                   ? "border-white/20 bg-white/15 text-white"
                   : "cursor-not-allowed border-white/10 bg-white/5 text-[color:var(--muted)]"

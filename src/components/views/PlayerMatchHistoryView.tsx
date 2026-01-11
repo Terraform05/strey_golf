@@ -1,10 +1,13 @@
 "use client";
 
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { ChevronDown, ChevronRight } from "lucide-react";
+import { ChevronDown, ChevronUp } from "lucide-react";
 import useNsrcData from "@/hooks/useNsrcData";
 import DropdownSelector from "@/components/ui/DropdownSelector";
 import StatPill from "@/components/ui/StatPill";
+import DataTable from "@/components/ui/DataTable";
+import TwoLineText from "@/components/ui/TwoLineText";
+import { splitName } from "@/utils/name";
 import type { MatchLogRow } from "@/data/nsrcData";
 import { cmp, pct, pointsFromResult } from "@/utils/stats";
 
@@ -23,11 +26,12 @@ type SortState = {
 
 const DEFAULT_SORT: SortState = { col: "points", dir: "desc" };
 
-function sortIndicator(sort: SortState, col: SortState["col"]) {
+function sortIndicator(sort: SortState, col: SortState["col"]): ReactNode {
   const activeCol = sort.col ?? DEFAULT_SORT.col;
   const activeDir = sort.dir ?? DEFAULT_SORT.dir;
-  if (activeCol !== col) return "";
-  return activeDir === "asc" ? "^" : "v";
+  if (activeCol !== col) return null;
+  const Icon = activeDir === "asc" ? ChevronUp : ChevronDown;
+  return <Icon className="h-3 w-3" />;
 }
 
 function triToggleSort(sort: SortState, col: SortState["col"]) {
@@ -202,95 +206,111 @@ export default function PlayerMatchHistoryView() {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center gap-1.5 overflow-x-auto pb-1 text-xs text-[color:var(--muted)]">
-        <DropdownSelector
-          value={selectedYear}
-          onChange={(value) => {
-            setSelectedYear(value);
-            setExpandedPlayers(new Set());
-          }}
-          options={[
-            { value: "All" },
-            ...availableYears.map((year) => ({ value: String(year) })),
-          ]}
-          placeholder="Year"
-          compact
-          fullWidth={false}
-        />
-        <DropdownSelector
-          value={format}
-          onChange={(value) => {
-            setFormat(value);
-            setExpandedPlayers(new Set());
-          }}
-          options={[
-            { value: "Both" },
-            { value: "Fourball" },
-            { value: "Singles" },
-          ]}
-          placeholder="Format"
-          compact
-          fullWidth={false}
-        />
-        <StatPill label="Players" value={String(players.length)} tone="neutral" />
+      <div className="space-y-2 text-xs text-[color:var(--muted)]">
+        <div className="grid gap-2 sm:grid-cols-2">
+          <DropdownSelector
+            value={selectedYear}
+            onChange={(value) => {
+              setSelectedYear(value);
+              setExpandedPlayers(new Set());
+            }}
+            label="Year"
+            placeholder="Select"
+            options={[
+              { value: "All" },
+              ...availableYears.map((year) => ({ value: String(year) })),
+            ]}
+          />
+          <DropdownSelector
+            value={format}
+            onChange={(value) => {
+              setFormat(value);
+              setExpandedPlayers(new Set());
+            }}
+            label="Format"
+            placeholder="Select"
+            options={[
+              { value: "Both" },
+              { value: "Fourball" },
+              { value: "Singles" },
+            ]}
+          />
+        </div>
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
+          <StatPill label="Players" value={String(players.length)} tone="neutral" />
+        </div>
       </div>
 
-      <div className="overflow-hidden rounded-2xl border border-[color:var(--line)]">
-        <table className="table-base table-sticky w-full table-fixed text-xs">
+      <DataTable columns={7} variant="spread">
           <thead>
             <tr className="bg-[rgba(11,18,32,0.95)] text-[color:var(--muted)]">
               <th
                 className="cursor-pointer px-3 py-2 text-left"
                 onClick={() => setSort(triToggleSort(sort, "player"))}
               >
-                Player {sortIndicator(sort, "player")}
+                <span className="inline-flex items-center gap-1">
+                  Player {sortIndicator(sort, "player")}
+                </span>
               </th>
               <th
                 className="cursor-pointer px-3 py-2 text-right"
                 onClick={() => setSort(triToggleSort(sort, "matches"))}
               >
-                M {sortIndicator(sort, "matches")}
+                <span className="inline-flex items-center gap-1">
+                  M {sortIndicator(sort, "matches")}
+                </span>
               </th>
               <th
                 className="cursor-pointer px-3 py-2 text-right"
                 onClick={() => setSort(triToggleSort(sort, "points"))}
               >
-                Pts {sortIndicator(sort, "points")}
+                <span className="inline-flex items-center gap-1">
+                  Pts {sortIndicator(sort, "points")}
+                </span>
               </th>
               <th
                 className="cursor-pointer px-3 py-2 text-right"
                 onClick={() => setSort(triToggleSort(sort, "wins"))}
               >
-                W {sortIndicator(sort, "wins")}
+                <span className="inline-flex items-center gap-1">
+                  W {sortIndicator(sort, "wins")}
+                </span>
               </th>
               <th
                 className="cursor-pointer px-3 py-2 text-right"
                 onClick={() => setSort(triToggleSort(sort, "losses"))}
               >
-                L {sortIndicator(sort, "losses")}
+                <span className="inline-flex items-center gap-1">
+                  L {sortIndicator(sort, "losses")}
+                </span>
               </th>
               <th
                 className="cursor-pointer px-3 py-2 text-right"
                 onClick={() => setSort(triToggleSort(sort, "halves"))}
               >
-                H {sortIndicator(sort, "halves")}
+                <span className="inline-flex items-center gap-1">
+                  H {sortIndicator(sort, "halves")}
+                </span>
               </th>
               <th
                 className="cursor-pointer px-3 py-2 text-right"
                 onClick={() => setSort(triToggleSort(sort, "pct"))}
               >
-                Pts% {sortIndicator(sort, "pct")}
+                <span className="inline-flex items-center gap-1">
+                  Pts% {sortIndicator(sort, "pct")}
+                </span>
               </th>
             </tr>
           </thead>
           <tbody>
             {players.flatMap((player) => {
               const isOpen = expandedPlayers.has(player.player);
-              const ChevronIcon = isOpen ? ChevronDown : ChevronRight;
+              const ChevronIcon = isOpen ? ChevronUp : ChevronDown;
               const yearMap = playerYearAgg.get(player.player);
               const yearList = Array.from(yearMap?.entries() ?? []).sort(
                 (a, b) => b[0] - a[0]
               );
+              const { first, last } = splitName(player.player);
 
               const rows: ReactNode[] = [];
               const isLeader =
@@ -312,8 +332,12 @@ export default function PlayerMatchHistoryView() {
                   }
                 >
                   <td className="px-3 py-2 text-left">
-                    <ChevronIcon className="mr-2 h-3 w-3 text-[color:var(--muted)]" />
-                    {player.player}
+                    <div className="grid w-full grid-cols-[minmax(0,1fr)_12px] items-center gap-2">
+                      <span className="min-w-0">
+                        <TwoLineText line1={first} line2={last} />
+                      </span>
+                      <ChevronIcon className="h-3 w-3 shrink-0 text-[color:var(--muted)]" />
+                    </div>
                   </td>
                   <td className="px-3 py-2 text-right">{player.matches}</td>
                   <td className="px-3 py-2 text-right">
@@ -332,13 +356,18 @@ export default function PlayerMatchHistoryView() {
                   if (final.matches <= 0) return;
                   const team =
                     teamByPlayerYear.get(player.player)?.get(year) ?? "";
-                  const label = team ? `${year} - ${team}` : `${year}`;
                   rows.push(
                     <tr
                       key={`${player.player}-${year}`}
                       className="border-t border-[color:var(--line)] text-[color:var(--muted)]"
                     >
-                      <td className="px-3 py-2 text-left">{label}</td>
+                      <td className="px-3 py-2 text-left">
+                        <TwoLineText
+                          line1={String(year)}
+                          line2={team}
+                          mutedLine2={false}
+                        />
+                      </td>
                       <td className="px-3 py-2 text-right">{final.matches}</td>
                       <td className="px-3 py-2 text-right">
                         {final.points.toFixed(1)}
@@ -357,8 +386,7 @@ export default function PlayerMatchHistoryView() {
               return rows;
             })}
           </tbody>
-        </table>
-      </div>
+      </DataTable>
 
       <p className="text-xs text-[color:var(--muted)]">
         Tap a player row to expand yearly stats.

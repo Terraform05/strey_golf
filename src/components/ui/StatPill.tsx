@@ -2,6 +2,7 @@ type StatPillProps = {
   label: string;
   value: string;
   tone?: "neutral" | "blue" | "red" | "gold";
+  fullWidth?: boolean;
 };
 
 const toneClasses: Record<NonNullable<StatPillProps["tone"]>, string> = {
@@ -15,10 +16,13 @@ export default function StatPill({
   label,
   value,
   tone = "neutral",
+  fullWidth = false,
 }: StatPillProps) {
   return (
     <div
-      className={`shrink-0 whitespace-nowrap rounded-full border border-[color:var(--line)] px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.18em] ${toneClasses[tone]}`}
+      className={`whitespace-nowrap rounded-full border border-[color:var(--line)] px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.18em] ${toneClasses[tone]} ${
+        fullWidth ? "w-full text-center" : "shrink-0"
+      }`}
     >
       {label}: <span className="text-white">{value}</span>
     </div>

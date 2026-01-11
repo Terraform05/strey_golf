@@ -35,7 +35,7 @@ export default function AppShell({
               />
             </div>
             <div className="relative min-w-0">
-              <h1 className="truncate font-display text-xl tracking-wide">
+              <h1 className="truncate font-display text-xl leading-none tracking-wide">
                 {activeTitle}
               </h1>
               {lastUpdated && (

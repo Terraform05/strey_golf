@@ -15,8 +15,8 @@ export default function Selector({
     <div
       className={`relative ${
         fullWidth ? "w-full" : "inline-flex"
-      } rounded-xl border border-white/10 bg-black/40 text-white ${
-        compact ? "px-2.5 py-1 text-[10px]" : "px-3 py-2 text-sm"
+      } flex min-h-[26px] items-center rounded-full border border-[color:var(--line)] bg-white/5 text-white leading-none ${
+        compact ? "px-2.5 py-1 text-[10px]" : "px-3 py-1 text-[10px]"
       } ${className}`}
     >
       {children}

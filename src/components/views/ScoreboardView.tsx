@@ -1,10 +1,13 @@
 "use client";
 
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { ChevronDown, ChevronRight } from "lucide-react";
+import { ChevronDown, ChevronUp } from "lucide-react";
 import useNsrcData from "@/hooks/useNsrcData";
 import DropdownSelector from "@/components/ui/DropdownSelector";
 import StatPill from "@/components/ui/StatPill";
+import DataTable from "@/components/ui/DataTable";
+import TwoLineText from "@/components/ui/TwoLineText";
+import { splitName } from "@/utils/name";
 import type { MatchLogRow } from "@/data/nsrcData";
 
 type ScoreboardViewProps = {
@@ -53,14 +56,6 @@ function buildRoundGroups(rows: MatchLogRow[]) {
   });
 
   return Array.from(groups.values()).sort((a, b) => b.round - a.round);
-}
-
-function labelLeft(player: string, strokes: string) {
-  return strokes ? `${player} ${strokes}` : player;
-}
-
-function labelRight(player: string, strokes: string) {
-  return strokes ? `${strokes} ${player}` : player;
 }
 
 export default function ScoreboardView({ lockToLatest = false }: ScoreboardViewProps) {
@@ -136,51 +131,58 @@ export default function ScoreboardView({ lockToLatest = false }: ScoreboardViewP
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center gap-1.5 overflow-x-auto pb-1 text-xs text-[color:var(--muted)]">
-        {lockToLatest ? (
-          <span className="text-xs text-[color:var(--muted)]">
-            Year: <strong className="text-white">{year}</strong>
-          </span>
-        ) : (
+      <div className="space-y-2 text-xs text-[color:var(--muted)]">
+        {!lockToLatest && (
           <DropdownSelector
             value={String(year)}
             onChange={(value) => {
               setSelectedYear(Number(value));
               setExpandedKeys(new Set());
             }}
+            label="Year"
+            placeholder="Select"
             options={availableYears.map((value) => ({ value: String(value) }))}
-            placeholder="Year"
-            compact
-            fullWidth={false}
           />
         )}
-        <StatPill label="Trip" value={trip || "—"} tone="neutral" />
-        <StatPill label="Matches" value={String(yearRows.length)} tone="neutral" />
-      </div>
-
-      <div className="grid gap-3 sm:grid-cols-2">
-        <div className="rounded-full border border-[color:var(--line)] bg-[rgba(60,140,255,0.3)] px-4 py-2 text-center text-xs font-semibold uppercase tracking-wide text-white">
-          Cali Points: {caliTotal.toFixed(1)}
-        </div>
-        <div className="rounded-full border border-[color:var(--line)] bg-[rgba(255,60,60,0.3)] px-4 py-2 text-center text-xs font-semibold uppercase tracking-wide text-white">
-          Tex-Mex Points: {texTotal.toFixed(1)}
+        {lockToLatest && (
+          <div className="rounded-xl border border-white/10 bg-black/40 px-3 py-2 text-xs text-white">
+            Year: {year}
+          </div>
+        )}
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
+          <StatPill label="Trip" value={trip || "—"} tone="neutral" />
+          <StatPill label="Matches" value={String(yearRows.length)} tone="neutral" />
         </div>
       </div>
 
-      <div className="overflow-hidden rounded-2xl border border-[color:var(--line)]">
-        <table className="table-base table-sticky w-full table-fixed text-xs">
+      <div className="grid gap-2 sm:grid-cols-2">
+        <StatPill
+          label="Cali Points"
+          value={caliTotal.toFixed(1)}
+          tone="blue"
+          fullWidth
+        />
+        <StatPill
+          label="Tex-Mex Points"
+          value={texTotal.toFixed(1)}
+          tone="red"
+          fullWidth
+        />
+      </div>
+
+      <DataTable columns={4} variant="centered">
           <thead>
             <tr className="bg-[rgba(11,18,32,0.95)] text-[color:var(--muted)]">
               <th className="px-3 py-2 text-left">Round/Player</th>
               <th className="px-3 py-2 text-center">CA</th>
               <th className="px-3 py-2 text-center">TX</th>
-              <th className="px-3 py-2 text-right">Course</th>
+              <th className="px-3 py-2 text-right">Trip</th>
             </tr>
           </thead>
           <tbody>
             {roundGroups.flatMap((group) => {
               const isOpen = expandedKeys.has(group.key);
-              const ChevronIcon = isOpen ? ChevronDown : ChevronRight;
+              const ChevronIcon = isOpen ? ChevronUp : ChevronDown;
               const rows: ReactNode[] = [];
 
               const isLeader =
@@ -203,8 +205,16 @@ export default function ScoreboardView({ lockToLatest = false }: ScoreboardViewP
                   }
                 >
                   <td className="px-3 py-2 text-left">
-                    <ChevronIcon className="mr-2 h-3 w-3 text-[color:var(--muted)]" />
-                    Rnd {group.round} - {group.format}
+                    <div className="grid w-full grid-cols-[minmax(0,1fr)_12px] items-center gap-2">
+                      <span className="min-w-0">
+                        <TwoLineText
+                          line1={`Rnd ${group.round}`}
+                          line2={group.format}
+                          mutedLine2={false}
+                        />
+                      </span>
+                      <ChevronIcon className="h-3 w-3 text-[color:var(--muted)]" />
+                    </div>
                   </td>
                   <td className="px-3 py-2 text-center bg-[rgba(60,140,255,0.35)] font-semibold text-white">
                     {group.caliPts.toFixed(1)}
@@ -213,7 +223,11 @@ export default function ScoreboardView({ lockToLatest = false }: ScoreboardViewP
                     {group.texPts.toFixed(1)}
                   </td>
                   <td className="px-3 py-2 text-right text-[color:var(--muted)]">
-                    {group.course}
+                    <div className="cell-two-line justify-end">
+                      <div className="clamp-2 text-right leading-tight">
+                        {group.course}
+                      </div>
+                    </div>
                   </td>
                 </tr>
               );
@@ -251,14 +265,20 @@ export default function ScoreboardView({ lockToLatest = false }: ScoreboardViewP
                   if (group.format === "Singles") {
                     const c = cali[0];
                     const t = tex[0];
-                    const cLabel = labelLeft(c?.player ?? "", c?.strokes ?? "");
-                    const tLabel = labelRight(t?.player ?? "", t?.strokes ?? "");
+                    const cName = splitName(c?.player ?? "");
+                    const tName = splitName(t?.player ?? "");
                     rows.push(
                       <tr
                         key={`${key}-s`}
                         className="border-t border-[color:var(--line)] text-[color:var(--muted)]"
                       >
-                        <td className="px-3 py-2 text-left">{cLabel}</td>
+                        <td className="px-3 py-2 text-left">
+                          <TwoLineText
+                            line1={cName.first}
+                            line2={cName.last}
+                            suffix={c?.strokes ?? ""}
+                          />
+                        </td>
                         <td
                           className={`px-3 py-2 text-center ${
                             c?.result === "Win"
@@ -277,7 +297,14 @@ export default function ScoreboardView({ lockToLatest = false }: ScoreboardViewP
                         >
                           {t?.result ?? ""}
                         </td>
-                        <td className="px-3 py-2 text-right">{tLabel}</td>
+                        <td className="px-3 py-2 text-right">
+                          <TwoLineText
+                            line1={tName.first}
+                            line2={tName.last}
+                            suffix={t?.strokes ?? ""}
+                            align="right"
+                          />
+                        </td>
                       </tr>
                     );
                     return;
@@ -309,14 +336,20 @@ export default function ScoreboardView({ lockToLatest = false }: ScoreboardViewP
                   for (let i = 0; i < 2; i += 1) {
                     const c = cali[i];
                     const t = tex[i];
-                    const cLabel = labelLeft(c?.player ?? "", c?.strokes ?? "");
-                    const tLabel = labelRight(t?.player ?? "", t?.strokes ?? "");
+                    const cName = splitName(c?.player ?? "");
+                    const tName = splitName(t?.player ?? "");
                     rows.push(
                       <tr
                         key={`${key}-f-${i}`}
                         className="border-t border-[color:var(--line)] text-[color:var(--muted)]"
                       >
-                        <td className="px-3 py-2 text-left">{cLabel}</td>
+                        <td className="px-3 py-2 text-left">
+                          <TwoLineText
+                            line1={cName.first}
+                            line2={cName.last}
+                            suffix={c?.strokes ?? ""}
+                          />
+                        </td>
                         {i === 0 && (
                           <td
                             className={`px-3 py-2 text-center ${caliCellClass}`}
@@ -333,7 +366,14 @@ export default function ScoreboardView({ lockToLatest = false }: ScoreboardViewP
                             {mergedTexText}
                           </td>
                         )}
-                        <td className="px-3 py-2 text-right">{tLabel}</td>
+                        <td className="px-3 py-2 text-right">
+                          <TwoLineText
+                            line1={tName.first}
+                            line2={tName.last}
+                            suffix={t?.strokes ?? ""}
+                            align="right"
+                          />
+                        </td>
                       </tr>
                     );
                   }
@@ -343,8 +383,7 @@ export default function ScoreboardView({ lockToLatest = false }: ScoreboardViewP
               return rows;
             })}
           </tbody>
-        </table>
-      </div>
+      </DataTable>
 
       <p className="text-xs text-[color:var(--muted)]">
         Tap a round row to expand match details.

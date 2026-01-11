@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import useNsrcData from "@/hooks/useNsrcData";
-import DropdownSelector from "@/components/ui/DropdownSelector";
+import AutocompleteSelector from "@/components/ui/AutocompleteSelector";
 import StatPill from "@/components/ui/StatPill";
 import { pct } from "@/utils/stats";
 
@@ -99,21 +99,23 @@ export default function PlayerBiosView() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-1.5 text-xs text-[color:var(--muted)]">
-        <DropdownSelector
+      <div className="space-y-2 text-xs text-[color:var(--muted)]">
+        <AutocompleteSelector
+          listId="player-bios-list"
           value={selectedPlayer}
           onChange={(value) => setSelectedPlayer(value)}
-          options={players.map((player) => ({ value: player.player }))}
-          placeholder="Player"
-          compact
-          fullWidth={false}
+          options={players.map((player) => player.player)}
+          label="Player"
+          placeholder="Search"
         />
         {activePlayer && (
-          <StatPill
-            label="Career Matches"
-            value={String(activePlayer.matches)}
-            tone="neutral"
-          />
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
+            <StatPill
+              label="Career Matches"
+              value={String(activePlayer.matches)}
+              tone="neutral"
+            />
+          </div>
         )}
       </div>
 

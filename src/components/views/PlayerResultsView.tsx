@@ -1,10 +1,13 @@
 "use client";
 
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { ChevronDown, ChevronRight } from "lucide-react";
+import { ChevronDown, ChevronUp } from "lucide-react";
 import useNsrcData from "@/hooks/useNsrcData";
-import DropdownSelector from "@/components/ui/DropdownSelector";
+import AutocompleteSelector from "@/components/ui/AutocompleteSelector";
 import StatPill from "@/components/ui/StatPill";
+import DataTable from "@/components/ui/DataTable";
+import TwoLineText from "@/components/ui/TwoLineText";
+import { splitName } from "@/utils/name";
 import { cmp, pct } from "@/utils/stats";
 
 type SortState = {
@@ -14,11 +17,12 @@ type SortState = {
 
 const DEFAULT_SORT: SortState = { col: "wins", dir: "desc" };
 
-function sortIndicator(sort: SortState, col: SortState["col"]) {
+function sortIndicator(sort: SortState, col: SortState["col"]): ReactNode {
   const activeCol = sort.col ?? DEFAULT_SORT.col;
   const activeDir = sort.dir ?? DEFAULT_SORT.dir;
-  if (activeCol !== col) return "";
-  return activeDir === "asc" ? "^" : "v";
+  if (activeCol !== col) return null;
+  const Icon = activeDir === "asc" ? ChevronUp : ChevronDown;
+  return <Icon className="h-3 w-3" />;
 }
 
 function triToggleSort(sort: SortState, col: SortState["col"]) {
@@ -135,6 +139,7 @@ export default function PlayerResultsView() {
       });
   }, [totalsByPlayer, sort]);
 
+
   const winLeaderCount = useMemo(() => {
     let maxWins = 0;
     totalsByPlayer.forEach((agg) => {
@@ -161,62 +166,72 @@ export default function PlayerResultsView() {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center gap-1.5 overflow-x-auto pb-1 text-xs text-[color:var(--muted)]">
-        <DropdownSelector
+      <div className="space-y-2 text-xs text-[color:var(--muted)]">
+        <AutocompleteSelector
+          listId="player-results-trip"
           value={selectedTrip}
           onChange={(value) => {
-            setSelectedTrip(value);
+            setSelectedTrip(value || "All");
             setExpandedPlayers(new Set());
           }}
-          options={[{ value: "All" }, ...availableTrips.map((trip) => ({ value: trip }))]}
-          placeholder="Trip"
-          compact
-          fullWidth={false}
+          label="Trip"
+          placeholder="Search"
+          options={["All", ...availableTrips]}
         />
-        <StatPill
-          label="Players"
-          value={String(players.length)}
-          tone="neutral"
-        />
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
+          <StatPill
+            label="Players"
+            value={String(players.length)}
+            tone="neutral"
+          />
+        </div>
       </div>
 
-      <div className="overflow-hidden rounded-2xl border border-[color:var(--line)]">
-        <table className="table-base table-sticky w-full table-fixed text-xs">
+      <DataTable columns={4} variant="spread">
           <thead>
             <tr className="bg-[rgba(11,18,32,0.95)] text-[color:var(--muted)]">
               <th
                 className="cursor-pointer px-3 py-2 text-left"
                 onClick={() => setSort(triToggleSort(sort, "player"))}
               >
-                Player {sortIndicator(sort, "player")}
+                <span className="inline-flex items-center gap-1">
+                  Player {sortIndicator(sort, "player")}
+                </span>
               </th>
               <th
                 className="cursor-pointer px-3 py-2 text-center"
                 onClick={() => setSort(triToggleSort(sort, "wins"))}
               >
-                NSRC Win {sortIndicator(sort, "wins")}
+                <span className="inline-flex items-center gap-1">
+                  NSRC Win {sortIndicator(sort, "wins")}
+                </span>
               </th>
               <th
                 className="cursor-pointer px-3 py-2 text-center"
                 onClick={() => setSort(triToggleSort(sort, "losses"))}
               >
-                NSRC Loss {sortIndicator(sort, "losses")}
+                <span className="inline-flex items-center gap-1">
+                  NSRC Loss {sortIndicator(sort, "losses")}
+                </span>
               </th>
               <th
                 className="cursor-pointer px-3 py-2 text-right"
                 onClick={() => setSort(triToggleSort(sort, "pct"))}
               >
-                Win% {sortIndicator(sort, "pct")}
+                <span className="inline-flex items-center gap-1">
+                  Win% {sortIndicator(sort, "pct")}
+                </span>
               </th>
             </tr>
           </thead>
           <tbody>
             {players.flatMap((player) => {
               const isOpen = expandedPlayers.has(player.player);
-              const ChevronIcon = isOpen ? ChevronDown : ChevronRight;
+              const ChevronIcon = isOpen ? ChevronUp : ChevronDown;
               const yearList = Array.from(
                 yearsByPlayer.get(player.player)?.entries() ?? []
               ).sort((a, b) => b[0] - a[0]);
+              const { first, last } = splitName(player.player);
 
               const rows: ReactNode[] = [];
 
@@ -239,8 +254,12 @@ export default function PlayerResultsView() {
                   }
                 >
                   <td className="px-3 py-2 text-left">
-                    <ChevronIcon className="mr-2 h-3 w-3 text-[color:var(--muted)]" />
-                    {player.player}
+                    <div className="grid w-full grid-cols-[minmax(0,1fr)_12px] items-center gap-2">
+                      <span className="min-w-0">
+                        <TwoLineText line1={first} line2={last} />
+                      </span>
+                      <ChevronIcon className="h-3 w-3 shrink-0 text-[color:var(--muted)]" />
+                    </div>
                   </td>
                   <td className="px-3 py-2 text-center">{player.wins}</td>
                   <td className="px-3 py-2 text-center">{player.losses}</td>
@@ -252,13 +271,18 @@ export default function PlayerResultsView() {
                 yearList.forEach(([year, agg]) => {
                   const denom = agg.wins + agg.losses;
                   if (denom <= 0) return;
-                  const label = agg.team ? `${year} - ${agg.team}` : `${year}`;
                   rows.push(
                     <tr
                       key={`${player.player}-${year}`}
                       className="border-t border-[color:var(--line)] text-[color:var(--muted)]"
                     >
-                      <td className="px-3 py-2 text-left">{label}</td>
+                      <td className="px-3 py-2 text-left">
+                        <TwoLineText
+                          line1={String(year)}
+                          line2={agg.team ?? ""}
+                          mutedLine2={false}
+                        />
+                      </td>
                       <td className="px-3 py-2 text-center">{agg.wins}</td>
                       <td className="px-3 py-2 text-center">{agg.losses}</td>
                       <td className="px-3 py-2 text-right">
@@ -272,8 +296,7 @@ export default function PlayerResultsView() {
               return rows;
             })}
           </tbody>
-        </table>
-      </div>
+      </DataTable>
 
       <p className="text-xs text-[color:var(--muted)]">
         Tap a player row to expand yearly results.

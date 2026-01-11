@@ -12,6 +12,7 @@ type DropdownSelectorProps = {
   value: string;
   onChange: (value: string) => void;
   options: Option[];
+  label?: string;
   placeholder?: string;
   fullWidth?: boolean;
   compact?: boolean;
@@ -21,6 +22,7 @@ export default function DropdownSelector({
   value,
   onChange,
   options,
+  label,
   placeholder = "Select",
   fullWidth = true,
   compact = false,
@@ -58,7 +60,7 @@ export default function DropdownSelector({
       <Selector
         fullWidth={fullWidth}
         compact={compact}
-        className={open ? "rounded-b-none" : ""}
+        className=""
       >
         <button
           type="button"
@@ -66,19 +68,30 @@ export default function DropdownSelector({
           className="flex w-full items-center justify-between gap-2 text-left"
           aria-expanded={open}
         >
-          <span
-            className={`${compact ? "text-[10px]" : "text-sm"} ${
-              value ? "text-white" : "text-[color:var(--muted)]"
-            }`}
-          >
-            {currentLabel || placeholder}
+          <span className="flex items-center gap-2">
+            {label ? (
+              <span
+                className={`whitespace-nowrap uppercase tracking-[0.12em] text-[color:var(--muted)] ${
+                  compact ? "text-[10px]" : "text-[10px]"
+                }`}
+              >
+                {label}
+              </span>
+            ) : null}
+            <span
+              className={`${compact ? "text-[10px]" : "text-[10px]"} ${
+                value ? "text-white" : "text-[color:var(--muted)]"
+              }`}
+            >
+              {currentLabel || placeholder}
+            </span>
           </span>
           <span className="text-[color:var(--muted)]">▾</span>
         </button>
       </Selector>
       {open && (
         <div
-          className="absolute z-40 mt-0 w-max rounded-b-xl border border-t-0 border-white/10 bg-[color:var(--card)] p-1 shadow-[0_12px_28px_rgba(0,0,0,0.35)]"
+          className="absolute left-0 top-full z-40 mt-1 w-full max-h-[45vh] overflow-y-auto rounded-2xl border border-white/10 bg-[color:var(--card)] p-1 shadow-[0_12px_28px_rgba(0,0,0,0.35)]"
           style={{ minWidth: menuMinWidth, maxWidth: "90vw" }}
         >
           {options.map((option) => (
@@ -89,7 +102,7 @@ export default function DropdownSelector({
                 onChange(option.value);
                 setOpen(false);
               }}
-              className="w-full rounded-lg px-3 py-2 text-left text-xs text-white hover:bg-white/5"
+              className="w-full rounded-lg px-3 py-2 text-left text-xs text-white hover:bg-white/5 whitespace-normal break-words"
             >
               {option.label ?? option.value}
             </button>

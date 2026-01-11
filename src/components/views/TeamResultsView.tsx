@@ -1,10 +1,13 @@
 "use client";
 
 import { useMemo, useState, type ReactNode } from "react";
-import { ChevronDown, ChevronRight } from "lucide-react";
+import { ChevronDown, ChevronUp } from "lucide-react";
 import useNsrcData from "@/hooks/useNsrcData";
 import type { MatchLogRow } from "@/data/nsrcData";
 import StatPill from "@/components/ui/StatPill";
+import DataTable from "@/components/ui/DataTable";
+import TwoLineText from "@/components/ui/TwoLineText";
+import { splitName } from "@/utils/name";
 
 export default function TeamResultsView() {
   const { status, data } = useNsrcData();
@@ -60,8 +63,7 @@ export default function TeamResultsView() {
         <StatPill label="Tex Wins" value={String(winCounts.tex)} tone="red" />
       </div>
 
-      <div className="overflow-hidden rounded-2xl border border-[color:var(--line)]">
-        <table className="table-base table-sticky w-full table-fixed text-xs">
+      <DataTable columns={4} variant="centered">
           <thead>
             <tr className="bg-[rgba(11,18,32,0.95)] text-[color:var(--muted)]">
               <th className="px-3 py-2 text-left">Year</th>
@@ -73,7 +75,7 @@ export default function TeamResultsView() {
           <tbody>
             {rows.flatMap((row) => {
               const isOpen = expandedYears.has(row.year);
-              const ChevronIcon = isOpen ? ChevronDown : ChevronRight;
+              const ChevronIcon = isOpen ? ChevronUp : ChevronDown;
               const caliWins = row.cali_points > row.tex_points;
               const texWins = row.tex_points > row.cali_points;
               const out: ReactNode[] = [];
@@ -92,8 +94,16 @@ export default function TeamResultsView() {
                   }
                 >
                   <td className="px-3 py-2 text-left">
-                    <ChevronIcon className="mr-2 h-3 w-3 text-[color:var(--muted)]" />
-                    {row.year}
+                    <div className="grid w-full grid-cols-[minmax(0,1fr)_12px] items-center gap-2">
+                      <span className="min-w-0">
+                        <div className="cell-two-line">
+                          <div className="clamp-2 leading-tight">
+                            {row.year}
+                          </div>
+                        </div>
+                      </span>
+                      <ChevronIcon className="h-3 w-3 shrink-0 text-[color:var(--muted)]" />
+                    </div>
                   </td>
                   <td
                     className={`px-3 py-2 text-center ${
@@ -114,7 +124,11 @@ export default function TeamResultsView() {
                     {row.tex_points.toFixed(1)}
                   </td>
                   <td className="px-3 py-2 text-right text-[color:var(--muted)]">
-                    {row.trip}
+                    <div className="cell-two-line justify-end">
+                      <div className="clamp-2 text-right leading-tight">
+                        {row.trip}
+                      </div>
+                    </div>
                   </td>
                 </tr>
               );
@@ -155,7 +169,7 @@ export default function TeamResultsView() {
                     className="border-t border-[color:var(--line)] text-[color:var(--muted)]"
                   >
                     <td className="px-3 py-2 font-semibold" colSpan={4}>
-                      Points by Round
+                      <TwoLineText line1="Points by Round" mutedLine2={false} />
                     </td>
                   </tr>
                 );
@@ -167,7 +181,11 @@ export default function TeamResultsView() {
                       className="border-t border-[color:var(--line)] text-[color:var(--muted)]"
                     >
                       <td className="px-3 py-2 text-left">
-                        Rnd {group.round} - {group.format}
+                        <TwoLineText
+                          line1={`Rnd ${group.round}`}
+                          line2={group.format}
+                          mutedLine2={false}
+                        />
                       </td>
                       <td className="px-3 py-2 text-center">
                         {group.cali.toFixed(1)}
@@ -175,7 +193,9 @@ export default function TeamResultsView() {
                       <td className="px-3 py-2 text-center">
                         {group.tex.toFixed(1)}
                       </td>
-                      <td className="px-3 py-2 text-right"></td>
+                      <td className="px-3 py-2 text-right">
+                        <TwoLineText line1="" align="right" />
+                      </td>
                     </tr>
                   );
                 });
@@ -216,7 +236,10 @@ export default function TeamResultsView() {
                     className="border-t border-[color:var(--line)] text-[color:var(--muted)]"
                   >
                     <td className="px-3 py-2 font-semibold" colSpan={4}>
-                      Points and Record by Player
+                      <TwoLineText
+                        line1="Points and Record by Player"
+                        mutedLine2={false}
+                      />
                     </td>
                   </tr>
                 );
@@ -228,14 +251,16 @@ export default function TeamResultsView() {
                       : player.team === "Tex-Mex"
                       ? "TX"
                       : player.team;
-                  const label = `${teamAbbr} - ${player.player}`;
                   const record = `${player.w}-${player.l}-${player.h}`;
+                  const { first, last } = splitName(player.player);
                   out.push(
                     <tr
                       key={`${row.year}-${player.team}-${player.player}`}
                       className="border-t border-[color:var(--line)] text-[color:var(--muted)]"
                     >
-                      <td className="px-3 py-2 text-left">{label}</td>
+                      <td className="px-3 py-2 text-left">
+                        <TwoLineText line1={first} line2={last} prefix={teamAbbr} />
+                      </td>
                       <td className="px-3 py-2 text-center">
                         {player.team === "Cali"
                           ? player.points.toFixed(1)
@@ -246,7 +271,9 @@ export default function TeamResultsView() {
                           ? player.points.toFixed(1)
                           : ""}
                       </td>
-                      <td className="px-3 py-2 text-right">{record}</td>
+                      <td className="px-3 py-2 text-right">
+                        <TwoLineText line1={record} align="right" mutedLine2={false} />
+                      </td>
                     </tr>
                   );
                 });
@@ -255,8 +282,7 @@ export default function TeamResultsView() {
               return out;
             })}
           </tbody>
-        </table>
-      </div>
+      </DataTable>
 
       <p className="text-xs text-[color:var(--muted)]">
         Tap a year row to expand round totals and player records.
