@@ -1,20 +1,29 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import AppShell from "@/components/layout/AppShell";
 import { VIEWS, type ViewId } from "@/data/views";
-import PlaceholderView from "@/components/views/PlaceholderView";
+import { NsrcDataProvider } from "@/hooks/useNsrcData";
 import TeamResultsView from "@/components/views/TeamResultsView";
+import PlayerResultsView from "@/components/views/PlayerResultsView";
+import PlayerMatchHistoryView from "@/components/views/PlayerMatchHistoryView";
+import ScoreboardView from "@/components/views/ScoreboardView";
+import HeadToHeadView from "@/components/views/HeadToHeadView";
+import LogosMapsView from "@/components/views/LogosMapsView";
+import PlayerBiosView from "@/components/views/PlayerBiosView";
+import CurrentScoreboardView from "@/components/views/CurrentScoreboardView";
+import AiView from "@/components/views/AiView";
 
-const VIEW_COMPONENTS: Record<ViewId, React.ReactNode> = {
+const VIEW_COMPONENTS: Record<ViewId, ReactNode> = {
   "team-results": <TeamResultsView />,
-  "player-results": <PlaceholderView title="Player Results" />,
-  "tournament-view": <PlaceholderView title="Scoreboard" />,
-  "player-match-history": <PlaceholderView title="Player Match History" />,
-  nemesis: <PlaceholderView title="Head-to-Head Dominance" />,
-  "player-bios": <PlaceholderView title="Player Bios" />,
-  "logos-maps": <PlaceholderView title="Logos and Course Maps" />,
-  "current-scoreboard": <PlaceholderView title="Current Year Scoreboard" />,
+  "player-results": <PlayerResultsView />,
+  "tournament-view": <ScoreboardView />,
+  "player-match-history": <PlayerMatchHistoryView />,
+  nemesis: <HeadToHeadView />,
+  "player-bios": <PlayerBiosView />,
+  "logos-maps": <LogosMapsView />,
+  "current-scoreboard": <CurrentScoreboardView />,
+  "ai-view": <AiView />,
 };
 
 export default function App() {
@@ -24,12 +33,14 @@ export default function App() {
   }, [activeView]);
 
   return (
-    <AppShell
-      activeView={activeView}
-      activeTitle={activeTitle}
-      onViewChange={setActiveView}
-    >
-      {VIEW_COMPONENTS[activeView]}
-    </AppShell>
+    <NsrcDataProvider>
+      <AppShell
+        activeView={activeView}
+        activeTitle={activeTitle}
+        onViewChange={setActiveView}
+      >
+        {VIEW_COMPONENTS[activeView]}
+      </AppShell>
+    </NsrcDataProvider>
   );
 }

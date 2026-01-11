@@ -7,6 +7,7 @@ export const VIEWS = [
   { id: "player-bios", title: "Player Bios" },
   { id: "logos-maps", title: "Logos and Course Maps" },
   { id: "current-scoreboard", title: "Current Year Scoreboard" },
+  { id: "ai-view", title: "AI View" },
 ] as const;
 
 export type ViewId = (typeof VIEWS)[number]["id"];
