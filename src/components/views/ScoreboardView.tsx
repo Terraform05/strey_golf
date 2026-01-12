@@ -145,9 +145,7 @@ export default function ScoreboardView({ lockToLatest = false }: ScoreboardViewP
           />
         )}
         {lockToLatest && (
-          <div className="rounded-xl border border-white/10 bg-black/40 px-3 py-2 text-xs text-white">
-            Year: {year}
-          </div>
+          <StatPill label="Year" value={String(year)} tone="neutral" />
         )}
         <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
           <StatPill label="Trip" value={trip || "—"} tone="neutral" />
