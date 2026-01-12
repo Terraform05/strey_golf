@@ -25,7 +25,8 @@ function sortIndicator(sort: SortState, col: SortState["col"]): ReactNode {
   return <Icon className="h-3 w-3" />;
 }
 
-function triToggleSort(sort: SortState, col: SortState["col"]) {
+function triToggleSort(sort: SortState, col: SortState["col"]): SortState {
+  if (!col) return { col: null, dir: null };
   if (sort.col !== col) {
     return { col, dir: "desc" };
   }
@@ -129,6 +130,10 @@ export default function PlayerResultsView() {
     const sortCol = sort.col ?? DEFAULT_SORT.col;
     const sortDir = sort.dir ?? DEFAULT_SORT.dir;
     const dirMul = sortDir === "asc" ? 1 : -1;
+
+    if (!sortCol) {
+      return list.filter((p) => p.wins + p.losses > 0);
+    }
 
     return list
       .filter((p) => p.wins + p.losses > 0)

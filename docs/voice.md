@@ -1,71 +1,29 @@
-Yes, Kokoro-82M is free (Apache 2.0 License). It is arguably the best "bang for your buck" TTS model right now because it’s tiny (82M parameters), incredibly fast, and runs locally in a browser without a server.
+ElevenLabs Voice (AI Recap)
 
-To set this up for a broadcast-quality "Ryder Cup" experience, you need more than just the raw voice. You need an Audio Processing Chain to give it that "radio booth" punch and "ducking" (where the crowd noise gets quieter when the announcer speaks).
+## Summary
+The AI Recap page uses ElevenLabs TTS so playback is immediate and does not require a client-side model download. Audio is generated server-side and played in the browser through a small Web Audio processing chain. If ElevenLabs rate limits the app (HTTP 429), it falls back to the device’s default voice for the rest of the session.
 
-Here is the implementation guide for you to give to Codex.
+## Environment Variables
+Set this in `.env.local` (and in Vercel when deploying):
+- `ELEVENLABS_API_KEY` (required)
 
-1. The Voice Selection
-For a professional broadcast feel, you want voices that are authoritative and clear.
+Voice id, name, and model are defined in code (`src/app/api/voice/elevenlabs/route.ts`).
 
-Primary Choice: am_michael (American Male - very clear, professional).
+## Request Flow
+1) AI Recap output is generated in the UI.
+2) The voice button calls `/api/voice/elevenlabs` with the plain-text output.
+3) The API route requests an mp3 from ElevenLabs.
+4) The client decodes the mp3 and plays it through the Web Audio chain.
 
-Alternative: bm_george (British Male - perfect for that classic prestigious golf vibe).
+## Audio Processing Chain
+We keep the "broadcast" EQ/compression:
+- High‑Pass filter @ 100Hz
+- Peaking filter @ 120Hz, +5dB
+- Dynamics compressor for consistent loudness
 
-Deep Tone: am_onyx (Great for a more "bass-heavy" radio voice).
+Ambient crowd audio exists but is disabled by default.
 
-2. Technical Implementation (The Roadmap)
-Codex should use kokoro-js (a wrapper for Transformers.js). This allows the model to run in a Web Worker so the UI doesn't freeze.
-
-Step A: The Broadcast Chain (Web Audio API)
-Standard TTS sounds "flat." To make it sound like a broadcast, Codex needs to route the audio through these nodes:
-
-High-Pass Filter: Removes "mud" below 100Hz.
-
-Peaking Filter: Boosts the "Proximity Effect" (80Hz–150Hz) for that deep radio voice.
-
-Dynamics Compressor: This is the "secret sauce." It squashes the audio to make it sound professional and consistent.
-
-Step B: The "Ducking" Logic
-When the announcer starts talking, the "Ryder Cup Crowd" ambient track should automatically drop by about 15–20dB.
-
-3. Data for Codex (Code Blueprint)
-Tell Codex: "Implement Kokoro-82M using kokoro-js with a Web Audio API processing chain for a broadcast effect."
-
-The Audio Graph Logic:
-
-JavaScript
-
-// 1. Setup Context and Nodes
-const ctx = new AudioContext();
-const announcerGain = ctx.createGain();
-const ambientGain = ctx.createGain();
-
-// 2. Broadcast EQ (The "Radio" Sound)
-const lowBump = ctx.createBiquadFilter();
-lowBump.type = "peaking";
-lowBump.frequency.value = 120; // The 'manly' broadcast frequency
-lowBump.gain.value = 5; 
-
-const compressor = ctx.createDynamicsCompressor();
-compressor.threshold.setValueAtTime(-24, ctx.currentTime);
-compressor.knee.setValueAtTime(30, ctx.currentTime);
-compressor.ratio.setValueAtTime(12, ctx.currentTime); // High ratio for broadcast punch
-
-// 3. Routing
-// [TTS Source] -> lowBump -> compressor -> announcerGain -> Destination
-// [Crowd Ambient] -> ambientGain -> Destination
-The Ducking Function:
-
-JavaScript
-
-function speakWithDucking(text) {
-    const fadeTime = 0.4; // seconds
-    // Duck the crowd
-    ambientGain.gain.linearRampToValueAtTime(0.1, ctx.currentTime + fadeTime);
-    
-    // Play TTS
-    playTTS(text).onEnded(() => {
-        // Bring crowd back up
-        ambientGain.gain.linearRampToValueAtTime(0.5, ctx.currentTime + fadeTime);
-    });
-}
+## Files
+- `src/app/api/voice/elevenlabs/route.ts` (server proxy to ElevenLabs)
+- `src/lib/voice/engine.ts` (audio graph + playback)
+- `src/hooks/useVoice.ts` (UI hook, fetches audio and toggles playback)

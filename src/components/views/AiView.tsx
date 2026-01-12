@@ -1,10 +1,11 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Volume2, VolumeX } from "lucide-react";
 import useNsrcData from "@/hooks/useNsrcData";
 import DropdownSelector from "@/components/ui/DropdownSelector";
 import AutocompleteSelector from "@/components/ui/AutocompleteSelector";
+import useVoice from "@/hooks/useVoice";
 
 type Mode = "sportscenter" | "locker-room";
 
@@ -25,10 +26,11 @@ export default function AiView() {
   const [matchupB, setMatchupB] = useState<string>("");
   const [question, setQuestion] = useState<string>("");
   const [drawerExpanded, setDrawerExpanded] = useState<boolean>(false);
-  const [isSpeaking, setIsSpeaking] = useState<boolean>(false);
   const [dragOffset, setDragOffset] = useState<number>(0);
   const dragStartY = useRef<number | null>(null);
-  const speechRef = useRef<SpeechSynthesisUtterance | null>(null);
+  const { isSpeaking, isLoading, toggleSpeak, stop, clearCache } = useVoice({
+    mode,
+  });
 
   const header = useMemo(
     () =>
@@ -194,24 +196,9 @@ export default function AiView() {
     return `Matchup:\n${aContext}\n\n${bContext}`;
   }
 
-  function toggleReadAloud() {
-    if (!combinedOutput || typeof window === "undefined") return;
-    if (!("speechSynthesis" in window)) return;
-    if (isSpeaking) {
-      window.speechSynthesis.cancel();
-      setIsSpeaking(false);
-      return;
-    }
-    const utterance = new SpeechSynthesisUtterance(combinedOutput);
-    utterance.rate = mode === "sportscenter" ? 1 : 0.95;
-    utterance.pitch = mode === "sportscenter" ? 1.1 : 0.9;
-    utterance.onend = () => setIsSpeaking(false);
-    utterance.onerror = () => setIsSpeaking(false);
-    speechRef.current = utterance;
-    window.speechSynthesis.cancel();
-    setIsSpeaking(true);
-    window.speechSynthesis.speak(utterance);
-  }
+  useEffect(() => {
+    return () => stop();
+  }, [stop]);
 
   function onHandleTouchStart(event: React.TouchEvent<HTMLButtonElement>) {
     dragStartY.current = event.touches[0].clientY;
@@ -433,12 +420,20 @@ export default function AiView() {
             <div className="flex items-center gap-2">
               <button
                 type="button"
-                onClick={toggleReadAloud}
-                aria-label={isSpeaking ? "Stop reading aloud" : "Read aloud"}
+                onClick={() => toggleSpeak(combinedOutput)}
+                aria-label={
+                  isLoading
+                    ? "Loading voice"
+                    : isSpeaking
+                      ? "Stop reading aloud"
+                      : "Read aloud"
+                }
                 aria-pressed={isSpeaking}
-                disabled={!combinedOutput}
+                disabled={!combinedOutput && !isSpeaking && !isLoading}
                 className={`flex h-8 w-8 items-center justify-center rounded-full border border-white/20 bg-white/15 text-white transition hover:bg-white/20 ${
-                  !combinedOutput ? "cursor-not-allowed opacity-60" : ""
+                  !combinedOutput && !isSpeaking && !isLoading
+                    ? "cursor-not-allowed opacity-60"
+                    : ""
                 }`}
               >
                 {isSpeaking ? (
@@ -450,11 +445,9 @@ export default function AiView() {
               <button
                 type="button"
                 onClick={() => {
-                  if (typeof window !== "undefined" && "speechSynthesis" in window) {
-                    window.speechSynthesis.cancel();
-                  }
-                  setIsSpeaking(false);
+                  stop();
                   setEntries([]);
+                  clearCache();
                 }}
                 className="rounded-full border border-white/10 bg-transparent px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wide text-[color:var(--muted)]"
               >

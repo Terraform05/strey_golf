@@ -90,6 +90,9 @@ The Tactical Rules (Data Logic):
 Use overall Points, Record, NPD. Singles=1.0, Fourball=0.5.
 Narrative Structure: Intro, Service Record, Format Split, Peaks & Valleys, Opponents, Nemesis report, Verdict.`;
 
+const OUTPUT_FORMAT_NOTE =
+  "Output format: Plain text paragraphs only. No markdown, no lists, no bullets, no numbering, no brackets or parentheses, no asterisks.";
+
 export function buildTripSummaryPrompt(options: {
   tone: "sportscenter" | "locker-room";
   dataContext: string;
@@ -98,7 +101,7 @@ export function buildTripSummaryPrompt(options: {
     options.tone === "locker-room"
       ? TRIP_SUMMARY_LOCKER_PROMPT
       : TRIP_SUMMARY_PROMPT;
-  return `${base}\n\nAttached data:\n${options.dataContext}`;
+  return `${base}\n\n${OUTPUT_FORMAT_NOTE}\n\nAttached data:\n${options.dataContext}`;
 }
 
 export function buildPlayerProfilePrompt(options: {
@@ -109,7 +112,7 @@ export function buildPlayerProfilePrompt(options: {
     options.tone === "locker-room"
       ? PLAYER_PROFILE_LOCKER_PROMPT
       : PLAYER_PROFILE_PROMPT;
-  return `${base}\n\nAttached data:\n${options.dataContext}`;
+  return `${base}\n\n${OUTPUT_FORMAT_NOTE}\n\nAttached data:\n${options.dataContext}`;
 }
 
 export function buildMatchupPrompt(options: {
@@ -123,6 +126,7 @@ Requirements:
 - Compare both players with data.
 - Highlight key edges (Pt%, NPD, recent trends).
 - End with a prediction and confidence level (Low/Medium/High).
+${OUTPUT_FORMAT_NOTE}
 
 Attached data:
 ${options.dataContext}`;
@@ -136,6 +140,7 @@ export function buildQaPrompt(options: {
   return `Answer the question using the attached NSRC data. Keep the tone consistent.
 Tone: ${options.tone === "locker-room" ? "Sarcastic locker-room" : "SportsCenter"}
 Question: ${options.question}
+${OUTPUT_FORMAT_NOTE}
 
 Attached data:
 ${options.dataContext}`;

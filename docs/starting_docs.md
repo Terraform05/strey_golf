@@ -12,7 +12,7 @@ NSRC is a mobile-first dashboard for NSRC history and live tournament scoring. T
 - Next.js App Router
 - React + TypeScript
 - Tailwind CSS
-- Web Speech API for “AI View” read-aloud output
+- ElevenLabs TTS for “AI View” read-aloud output
 
 ## Live Data Sources
 The app pulls from three published Google Sheet CSV URLs:

@@ -54,7 +54,7 @@ export default function PlayerBiosView() {
   }
 
   async function generateReport(player: typeof activePlayer) {
-    if (!player) return;
+    if (!player || !data) return;
     const nemesis = findNemesis(data.h2h_matrix[player.player], "min");
     const patsy = findNemesis(data.h2h_matrix[player.player], "max");
     const payload = {

@@ -28,6 +28,11 @@ View definitions live in `src/data/views.ts`.
 - `src/components/ui/SelectChip.tsx` for pill-style selects
 - `src/utils/stats.ts` for sorting/formatting helpers
 
+## Voice
+- `src/app/api/voice/elevenlabs/route.ts` ElevenLabs TTS proxy
+- `src/lib/voice/engine.ts` audio graph + playback
+- `src/hooks/useVoice.ts` hook for AI Recap playback
+
 ## Media
 - Logo and course map file lists: `src/data/media.ts`
 - Images should live in `public/img/`

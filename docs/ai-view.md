@@ -1,7 +1,7 @@
 AI View
 
 ## Purpose
-The AI View provides a single “studio” for generating narrative outputs from the NSRC data. It is designed for iPhone Safari and includes read-aloud playback via the Web Speech API.
+The AI View provides a single “studio” for generating narrative outputs from the NSRC data. It is designed for iPhone Safari and includes read-aloud playback via the ElevenLabs voice pipeline.
 
 ## Modes
 Two tone presets:
@@ -23,7 +23,8 @@ Two tone presets:
 
 ## Output
 - Scrollable output panel for multiple results
-- “Read Aloud” button for speechSynthesis playback
+- Icon-only speak/stop toggle (muted vs speaking)
+- Playback uses ElevenLabs TTS via the voice engine
 
 ## LLM Integration (Future)
 Hook the Generate buttons to an API route or local LLM gateway. The UI is already structured to accept streamed output and render multiple entries.
