@@ -24,14 +24,20 @@ View definitions live in `src/data/views.ts`.
 - Loader + aggregates: `src/hooks/useNsrcData.ts`
 - CSV parsing helpers: `src/utils/csv.ts`
 
-## UI Utilities
-- `src/components/ui/SelectChip.tsx` for pill-style selects
-- `src/utils/stats.ts` for sorting/formatting helpers
+## AI + LLM
+- Gemini client: `src/lib/llm/gemini.ts`
+- Prompt templates: `src/lib/llm/prompts.ts`
+- API routes: `src/app/api/ai/*`
 
 ## Voice
-- `src/app/api/voice/elevenlabs/route.ts` ElevenLabs TTS proxy
-- `src/lib/voice/engine.ts` audio graph + playback
-- `src/hooks/useVoice.ts` hook for AI Recap playback
+- ElevenLabs proxy: `src/app/api/voice/elevenlabs/route.ts`
+- Audio graph + playback: `src/lib/voice/engine.ts`
+- UI hook: `src/hooks/useVoice.ts`
+
+## UI Utilities
+- `src/components/ui/*` shared UI components
+- `src/utils/stats.ts` formatting helpers
+- `src/utils/name.ts` player name splitting
 
 ## Media
 - Logo and course map file lists: `src/data/media.ts`

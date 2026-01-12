@@ -4,6 +4,8 @@ Refactor Summary
 - Replaced preprocessing pipeline with client-side CSV ingestion.
 - Removed the vault API route and JSON build step.
 - Added an in-browser data loader and aggregation layer.
+- Added Gemini-backed AI routes for AI Recap and Player Bios.
+- Added ElevenLabs TTS playback with a Web Audio processing chain.
 
 ## Data Flow Changes
 - Live CSV fetch on page load with no-store caching.
@@ -13,7 +15,7 @@ Refactor Summary
 ## UI Changes
 - Next.js App Router shell with safe-area support.
 - Drawer navigation and consolidated view components.
-- Added AI View with generator panels and read-aloud output.
+- AI Recap view with generator panels and read-aloud output.
 
 ## Files Removed
 - `preprocess.py`

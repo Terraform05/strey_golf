@@ -12,7 +12,8 @@ NSRC is a mobile-first dashboard for NSRC history and live tournament scoring. T
 - Next.js App Router
 - React + TypeScript
 - Tailwind CSS
-- ElevenLabs TTS for “AI View” read-aloud output
+- Gemini LLM (server routes)
+- ElevenLabs TTS (AI Recap playback)
 
 ## Live Data Sources
 The app pulls from three published Google Sheet CSV URLs:
@@ -31,7 +32,10 @@ See `src/data/csvSources.ts` for the authoritative URLs.
 - Player Bios: per-player career snapshot + nemesis/patsy
 - Logos and Course Maps: swipeable image gallery
 - Current Year Scoreboard: latest year locked
-- AI View: SportsCenter/NSSportsCenter narrative UI
+- AI Recap: SportsCenter/NSSportsCenter narrative UI
+
+## Setup Guide
+For a full step‑by‑step setup (non‑coder friendly), start with `README.md` in the repo root.
 
 ## iPhone Safari UX
 - Safe-area padding (notch + home bar)
@@ -41,4 +45,5 @@ See `src/data/csvSources.ts` for the authoritative URLs.
 ## Related Docs
 - Data flow and calculations: `docs/data-flow.md`
 - Code organization: `docs/structure.md`
-- AI View UX + LLM wiring: `docs/ai-view.md`
+- AI Recap UX + LLM wiring: `docs/ai-view.md`
+- Voice details: `docs/voice.md`
